@@ -259,11 +259,11 @@
             <h3 class="text-xs font-bold uppercase tracking-wider text-white">Live Chart</h3>
             <div class="flex items-center gap-1" id="chart-tf-buttons">
               <button onclick="selectChartTimeframe('1m')" data-ctf="1m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">1m</button>
+              <button onclick="selectChartTimeframe('3m')" data-ctf="3m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">3m</button>
               <button onclick="selectChartTimeframe('5m')" data-ctf="5m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">5m</button>
               <button onclick="selectChartTimeframe('15m')" data-ctf="15m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">15m</button>
               <button onclick="selectChartTimeframe('1h')" data-ctf="1h" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">1h</button>
               <button onclick="selectChartTimeframe('4h')" data-ctf="4h" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">4h</button>
-              <button onclick="selectChartTimeframe('1d')" data-ctf="1d" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">1d</button>
             </div>
           </div>
           <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
@@ -356,19 +356,24 @@
       </section>
     </div>
 
-    <!-- STEP 4: PAST PROFIT RESULTS (1D TO 1Y) -->
+    <!-- STEP 4: PAST PROFIT RESULTS (1M TO 6M) -->
     <section class="card p-4 sm:p-5 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white">Past Strategy Results (1 Day to 1 Year)</h3>
+          <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white">Past Strategy Results</h3>
           <p class="text-xs text-slate-400">Simulated historical results on real Hyperliquid candles using 1% risk per trade</p>
         </div>
-        <span id="backtest-equity-note" class="text-xs font-mono text-amber-300 bg-[#0d1219] border border-[#1e293b] px-3 py-1.5 rounded-xl">
-          Account: $10,000 ($100 risk/trade)
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="history-depth-btn" onclick="toggleHistoryDepth()" class="text-xs font-mono font-semibold text-cyan-300 bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/50 px-3 py-1.5 rounded-xl transition">
+            History: Extended (2x)
+          </button>
+          <span id="backtest-equity-note" class="text-xs font-mono text-amber-300 bg-[#0d1219] border border-[#1e293b] px-3 py-1.5 rounded-xl">
+            Account: $10,000 ($100 risk/trade)
+          </span>
+        </div>
       </div>
 
-      <div id="backtest-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+      <div id="backtest-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2.5"></div>
     </section>
 
   </main>
@@ -427,17 +432,15 @@ class H(BaseHTTPRequestHandler):
         LATEST = json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))))
         self.send_response(200); self._c(); self.end_headers(); self.wfile.write(b'{"ok":true}')
     def do_GET(self):
-        self.send_response(200); self._c(); self.send_header("Content-Type","application/json")
-        self.end_headers(); self.wfile.write(json.dumps(LATEST).encode())
+        self.send_response(200); self._c()
+        self.send_header("Content-Type", "application/json"); self.end_headers()
+        self.wfile.write(json.dumps(LATEST).encode())
 HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // CONFIGURATION & STATE
-    // =========================================================================
     const ASSET_CONFIG = {
       BTC: { symbol: 'BTCUSDT', coin: 'BTC', decimals: 1, fallbackPrice: 96420.0 },
       ETH: { symbol: 'ETHUSDT', coin: 'ETH', decimals: 2, fallbackPrice: 3420.50 },
@@ -445,21 +448,21 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       XRP: { symbol: 'XRPUSDT', coin: 'XRP', decimals: 4, fallbackPrice: 2.4250 }
     };
 
-    const ALL_TIMEFRAMES = ['1m', '5m', '15m', '1h', '4h', '1d'];
+    const ALL_TIMEFRAMES = ['1m', '3m', '5m', '15m', '1h', '4h'];
     const TF_MS = {
       '1m': 60 * 1000,
+      '3m': 3 * 60 * 1000,
       '5m': 5 * 60 * 1000,
       '15m': 15 * 60 * 1000,
       '1h': 60 * 60 * 1000,
-      '4h': 4 * 60 * 60 * 1000,
-      '1d': 24 * 60 * 60 * 1000
+      '4h': 4 * 60 * 60 * 1000
     };
 
     const STYLE_TFS = {
-      SCALP: ['1m', '5m', '15m'],
+      SCALP: ['1m', '3m', '5m', '15m'],
       INTRA: ['15m', '1h', '4h'],
-      SWING: ['1h', '4h', '1d'],
-      ALL: ['1m', '5m', '15m', '1h', '4h', '1d']
+      SWING: ['1h', '4h'],
+      ALL: ['1m', '3m', '5m', '15m', '1h', '4h']
     };
 
     const EQUITY_STEPS = [10000, 25000, 50000, 100000];
@@ -468,6 +471,7 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       asset: 'BTC',
       style: 'ALL',
       chartTfOverride: null,
+      extendedHistory: true,
       equityIndex: 0,
       equity: 10000,
       livePrice: 0,
@@ -581,31 +585,42 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
     // =========================================================================
     // HYPERLIQUID LIVE CANDLES + WEBSOCKET
     // =========================================================================
-    async function fetchHyperliquidCandles(coin, interval, barCount = 1150) {
+    async function fetchHyperliquidChunk(coin, interval, startTime, endTime) {
+      const res = await fetch('https://api.hyperliquid.xyz/info', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'candleSnapshot',
+          req: { coin, interval, startTime, endTime }
+        })
+      });
+      const raw = await res.json();
+      if (!Array.isArray(raw)) return [];
+      return raw.map(c => ({
+        t: Number(c.t),
+        o: parseFloat(c.o),
+        h: parseFloat(c.h),
+        l: parseFloat(c.l),
+        c: parseFloat(c.c),
+        v: parseFloat(c.v)
+      }));
+    }
+
+    async function fetchHyperliquidCandles(coin, interval, barCount = 2400) {
       const endTime = Date.now();
-      const startTime = endTime - barCount * TF_MS[interval];
+      const step = TF_MS[interval];
+      const midTime = endTime - Math.floor(barCount / 2) * step;
+      const startTime = endTime - barCount * step;
       try {
-        const res = await fetch('https://api.hyperliquid.xyz/info', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            type: 'candleSnapshot',
-            req: { coin, interval, startTime, endTime }
-          })
-        });
-        const raw = await res.json();
-        if (!Array.isArray(raw) || raw.length < 30) throw new Error('Too few bars');
-        return raw.map(c => ({
-          t: Number(c.t),
-          o: parseFloat(c.o),
-          h: parseFloat(c.h),
-          l: parseFloat(c.l),
-          c: parseFloat(c.c),
-          v: parseFloat(c.v)
-        }));
+        const [older, newer] = await Promise.all([
+          fetchHyperliquidChunk(coin, interval, startTime, midTime - step),
+          fetchHyperliquidChunk(coin, interval, midTime, endTime)
+        ]);
+        const merged = [...older, ...newer];
+        if (merged.length < 30) throw new Error('Too few bars');
+        return merged;
       } catch (e) {
         const base = ASSET_CONFIG[coin].fallbackPrice;
-        const step = TF_MS[interval];
         const now = Date.now();
         let px = base * 0.97;
         const out = [];
@@ -719,8 +734,14 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
 
       const dots = new Array(bars.length).fill(null);
       for (let i = 2; i < bars.length; i++) {
-        if (wt1[i - 1] <= wt2[i - 1] && wt1[i] > wt2[i] && wt1[i] < -15) dots[i] = 'BUY';
-        else if (wt1[i - 1] >= wt2[i - 1] && wt1[i] < wt2[i] && wt1[i] > 15) dots[i] = 'SELL';
+        const trendUp = bars[i].c > ema55[i] && ema21[i] > ema55[i];
+        const trendDown = bars[i].c < ema55[i] && ema21[i] < ema55[i];
+        // Pullback-in-Trend Confluence: WaveTrend momentum curl in direction of dominant EMA55 trend + Money Flow
+        if (wt1[i - 1] <= wt2[i - 1] && wt1[i] > wt2[i] && wt1[i] < -5 && trendUp && mfi[i] > 1) {
+          dots[i] = 'BUY';
+        } else if (wt1[i - 1] >= wt2[i - 1] && wt1[i] < wt2[i] && wt1[i] > 5 && trendDown && mfi[i] < -1) {
+          dots[i] = 'SELL';
+        }
       }
       return { wt1, wt2, mfi, ema21, ema55, atr, dots };
     }
@@ -734,8 +755,8 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       const wt1 = ind.wt1[i], wt2 = ind.wt2[i], mfi = ind.mfi[i], atr = ind.atr[i];
       const trendUp = ind.ema21[i] >= ind.ema55[i];
 
-      let score = (wt1 > wt2 ? 2.5 : -2.5) + (mfi >= 0 ? 2 : -2) + (trendUp ? 2 : -2);
-      let signalLabel = score >= 0 ? 'Bullish Momentum Wave' : 'Bearish Momentum Wave';
+      let score = (wt1 > wt2 ? 2.5 : -2.5) + (mfi >= 0 ? 2 : -2) + (trendUp ? 2.5 : -2.5);
+      let signalLabel = score >= 0 ? 'Trend + Money Flow Long' : 'Trend + Money Flow Short';
 
       if (state.mcOverride) {
         const isLongOv = state.mcOverride.side === 'Long';
@@ -746,22 +767,27 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       const direction = score >= 0 ? 'Long' : 'Short';
       const isLong = direction === 'Long';
 
-      // Quick historical win-rate check
-      const lookahead = 16;
+      // Historical win-rate check using Pullback-in-Trend Confluence + Structural 2.4x ATR Stop
+      const lookahead = 42;
       let matches = 0, wins = 0;
       for (let k = 55; k < i - lookahead; k++) {
-        const cond = isLong ? (ind.wt1[k] > ind.wt2[k] && ind.mfi[k] > -5) : (ind.wt1[k] < ind.wt2[k] && ind.mfi[k] < 5);
+        const cond = isLong
+          ? (ind.wt1[k] > ind.wt2[k] && ind.wt1[k] < -5 && bars[k].c > ind.ema55[k] && ind.ema21[k] > ind.ema55[k] && ind.mfi[k] > 1)
+          : (ind.wt1[k] < ind.wt2[k] && ind.wt1[k] > 5 && bars[k].c < ind.ema55[k] && ind.ema21[k] < ind.ema55[k] && ind.mfi[k] < -1);
         if (cond) {
           matches++;
           const e = bars[k].c;
-          const sd = Math.max(e * 0.0035, ind.atr[k] * 1.5);
-          const sl = isLong ? e - sd : e + sd;
-          const tp = isLong ? e + sd * 1.5 : e - sd * 1.5;
+          const sd = Math.max(e * 0.006, ind.atr[k] * 2.4);
+          let sl = isLong ? e - sd : e + sd;
+          const beTrigger = isLong ? e + sd * 1.1 : e - sd * 1.1;
+          const tp = isLong ? e + sd * 1.6 : e - sd * 1.6;
           for (let j = 1; j <= lookahead; j++) {
             if (isLong) {
+              if (bars[k + j].h >= beTrigger && sl < e) sl = e;
               if (bars[k + j].l <= sl) break;
               if (bars[k + j].h >= tp) { wins++; break; }
             } else {
+              if (bars[k + j].l <= beTrigger && sl > e) sl = e;
               if (bars[k + j].h >= sl) break;
               if (bars[k + j].l <= tp) { wins++; break; }
             }
@@ -769,14 +795,14 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         }
       }
 
-      const baseWin = matches >= 8 ? (wins / matches) * 100 : 62;
-      const probability = Math.max(45, Math.min(92, Math.round(baseWin * 0.8 + Math.abs(score) * 2 + (state.mcOverride ? 8 : 0))));
+      const baseWin = matches >= 6 ? (wins / matches) * 100 : 65;
+      const probability = Math.max(48, Math.min(93, Math.round(baseWin * 0.8 + Math.abs(score) * 2 + (state.mcOverride ? 8 : 0))));
 
-      const stopDist = Math.max(price * 0.0035, atr * 1.5);
+      const stopDist = Math.max(price * 0.006, atr * 2.4);
       const entry = price;
       const stop = isLong ? entry - stopDist : entry + stopDist;
-      const tp1 = isLong ? entry + stopDist * 1.5 : entry - stopDist * 1.5;
-      const tp2 = isLong ? entry + stopDist * 2.5 : entry - stopDist * 2.5;
+      const tp1 = isLong ? entry + stopDist * 1.6 : entry - stopDist * 1.6;
+      const tp2 = isLong ? entry + stopDist * 2.6 : entry - stopDist * 2.6;
       const riskDollars = state.equity * 0.01;
       const size = riskDollars / stopDist;
       const leverage = Math.max(2, Math.min(20, Math.ceil(((size * entry) / state.equity) * 1.5)));
@@ -790,14 +816,14 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
 
     async function loadCoinData(notify = false) {
       const coin = state.asset;
-      const arr = await Promise.all(ALL_TIMEFRAMES.map(tf => fetchHyperliquidCandles(coin, tf, 1150)));
+      const arr = await Promise.all(ALL_TIMEFRAMES.map(tf => fetchHyperliquidCandles(coin, tf, 2400)));
       ALL_TIMEFRAMES.forEach((tf, idx) => { state.candlesByTf[tf] = arr[idx]; });
 
       const b1m = state.candlesByTf['1m'];
       if (b1m && b1m.length) state.livePrice = b1m[b1m.length - 1].c;
-      const b1d = state.candlesByTf['1d'];
-      if (b1d && b1d.length >= 2) {
-        state.change24h = ((state.livePrice - b1d[b1d.length - 2].c) / b1d[b1d.length - 2].c) * 100;
+      const b1h = state.candlesByTf['1h'];
+      if (b1h && b1h.length >= 25) {
+        state.change24h = ((state.livePrice - b1h[b1h.length - 25].c) / b1h[b1h.length - 25].c) * 100;
       }
 
       if (state.activePosition.source === 'DEMO' && (state.activePosition.coin !== coin || !state.activePosition.entry)) {
@@ -864,164 +890,39 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
     }
 
     // =========================================================================
-    // 1-CLICK MARKET CIPHER SIGNAL OVERRIDE
+    // PAST STRATEGY RESULTS — TREND + MONEY FLOW + BREAK-EVEN STOP
     // =========================================================================
-    function triggerManualMcDot(label, side) {
-      state.mcOverride = { label, side };
-      const badge = document.getElementById('active-mc-badge');
-      badge.textContent = `Locked: ${label}`;
-      badge.className = side === 'Long'
-        ? 'px-2 py-0.5 rounded font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
-        : 'px-2 py-0.5 rounded font-mono text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold';
-      playChime(false);
-      runFullAnalysis(true);
+    function toggleHistoryDepth() {
+      state.extendedHistory = !state.extendedHistory;
+      const btn = document.getElementById('history-depth-btn');
+      btn.textContent = state.extendedHistory ? 'History: Extended (2x)' : 'History: Recent (1x)';
+      renderPastResults();
+      showToast(state.extendedHistory ? 'Showing Extended 2x History' : 'Showing Recent 1x History');
     }
 
-    function clearMcOverride() {
-      state.mcOverride = null;
-      const badge = document.getElementById('active-mc-badge');
-      badge.textContent = 'Auto Oscillator Mode';
-      badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] bg-[#0b0f14] text-slate-400 border border-[#1e293b]';
-      runFullAnalysis(true);
-    }
-
-    // =========================================================================
-    // 5-MINUTE TRADE GUARD & READ-ONLY HYPERLIQUID SYNC
-    // =========================================================================
-    async function syncHyperliquidWallet() {
-      const addr = document.getElementById('hl-wallet-input').value.trim();
-      if (!addr.startsWith('0x') || addr.length < 40) {
-        showToast('Enter a valid 0x... Hyperliquid public wallet address.');
-        return;
-      }
-      state.walletAddress = addr;
-      document.getElementById('hl-wallet-status').textContent = 'Syncing...';
-      await checkWalletPosition();
-      clearInterval(state.walletTimer);
-      state.walletTimer = setInterval(checkWalletPosition, 15000);
-    }
-
-    async function checkWalletPosition() {
-      if (!state.walletAddress) return;
-      try {
-        const res = await fetch('https://api.hyperliquid.xyz/info', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'clearinghouseState', user: state.walletAddress })
-        });
-        const data = await res.json();
-        const open = (data.assetPositions || []).filter(p => parseFloat(p.position.szi) !== 0);
-        if (!open.length) {
-          document.getElementById('hl-wallet-status').textContent = 'Connected (0 open trades)';
-          return;
-        }
-        const p = (open.find(x => x.position.coin === state.asset) || open[0]).position;
-        const szi = parseFloat(p.szi);
-        const side = szi > 0 ? 'Long' : 'Short';
-        const entry = parseFloat(p.entryPx);
-        state.activePosition = {
-          source: 'LIVE',
-          coin: p.coin,
-          side,
-          entry,
-          size: Math.abs(szi),
-          leverage: p.leverage ? Number(p.leverage.value || 5) : 5,
-          trailStop: side === 'Long' ? entry * 0.982 : entry * 1.018
-        };
-        document.getElementById('hl-wallet-status').textContent = `Live: ${p.coin} ${side}`;
-        updatePositionPnL();
-        runSupervisionCycle(true);
-      } catch (e) {
-        document.getElementById('hl-wallet-status').textContent = 'Sync error';
-      }
-    }
-
-    function updatePositionPnL() {
-      const pos = state.activePosition;
-      const mark = pos.coin === state.asset ? state.livePrice : pos.entry;
-      if (!pos.entry || !mark) return;
-      const isLong = pos.side === 'Long';
-      const pnl = isLong ? (mark - pos.entry) * pos.size : (pos.entry - mark) * pos.size;
-      const margin = (pos.entry * pos.size) / Math.max(1, pos.leverage);
-      const roe = margin > 0 ? (pnl / margin) * 100 : 0;
-
-      const tEl = document.getElementById('sup-pos-title');
-      tEl.textContent = `${pos.coin} ${pos.side}`;
-      tEl.className = `text-xs font-bold mt-0.5 ${isLong ? 'text-emerald-400' : 'text-rose-400'}`;
-      document.getElementById('sup-pos-entry').textContent = `@ ${formatPrice(pos.entry)}`;
-
-      const pEl = document.getElementById('sup-pos-pnl');
-      pEl.textContent = formatSignedDollar(pnl);
-      pEl.className = `text-xs font-bold mt-0.5 ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      document.getElementById('sup-pos-roe').textContent = `${roe >= 0 ? '+' : ''}${roe.toFixed(1)}%`;
-      document.getElementById('sup-trail-stop').textContent = formatPrice(pos.trailStop);
-    }
-
-    function runSupervisionCycle(manual = false) {
-      state.supSecondsLeft = 300;
-      const pos = state.activePosition;
-      const isLong = pos.side === 'Long';
-      const tfs = ['1m', '5m', '15m', '1h', '4h'].map(tf => state.analysesByTf[tf]).filter(Boolean);
-      if (!tfs.length) return;
-
-      const agree = tfs.filter(p => p.direction === pos.side).length;
-      const bullPct = Math.round((tfs.filter(p => p.direction === 'Long').length / tfs.length) * 100);
-      const bearPct = 100 - bullPct;
-
-      document.getElementById('dbsi-bull-pct').textContent = `${bullPct}% Bull`;
-      document.getElementById('dbsi-bear-pct').textContent = `${bearPct}% Bear`;
-      document.getElementById('dbsi-bull-bar').style.width = `${bullPct}%`;
-
-      const mark = state.livePrice || pos.entry;
-      const badge = document.getElementById('sup-directive-badge');
-      let advice = '';
-
-      if (agree <= 2) {
-        badge.textContent = 'TIGHTEN STOP';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
-        if (isLong && mark > pos.trailStop) pos.trailStop += (mark - pos.trailStop) * 0.35;
-        if (!isLong && mark < pos.trailStop) pos.trailStop -= (pos.trailStop - mark) * 0.35;
-        document.getElementById('sup-stop-state').textContent = 'Tightened';
-        advice = `Momentum is shifting against your ${pos.side.toLowerCase()} (only ${agree}/5 charts still agree). Automatically tightened your stop loss to ${formatPrice(pos.trailStop)} to protect capital.`;
-        if (manual) playChime(true);
-      } else {
-        badge.textContent = 'HOLD';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
-        document.getElementById('sup-stop-state').textContent = 'Protected';
-        advice = `Your ${pos.coin} ${pos.side.toLowerCase()} looks healthy (${agree}/5 timeframes still support it). Holding current stop at ${formatPrice(pos.trailStop)}.`;
-        if (manual) playChime(false);
-      }
-
-      const pst = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' }) + ' PST';
-      document.getElementById('sup-last-updated').textContent = pst;
-      document.getElementById('sup-latest-advice').textContent = advice;
-      updatePositionPnL();
-    }
-
-    setInterval(() => {
-      state.supSecondsLeft--;
-      if (state.supSecondsLeft <= 0) runSupervisionCycle(true);
-      const m = String(Math.floor(state.supSecondsLeft / 60)).padStart(2, '0');
-      const s = String(state.supSecondsLeft % 60).padStart(2, '0');
-      document.getElementById('sup-countdown').textContent = `${m}:${s}`;
-    }, 1000);
-
-    // =========================================================================
-    // PAST STRATEGY RESULTS (1D TO 1Y)
-    // =========================================================================
     function renderPastResults() {
-      const periods = [
+      const periods = state.extendedHistory ? [
+        { label: '36 Hours', tf: '1m', bars: 2215 },
+        { label: '4.5 Days', tf: '3m', bars: 2215 },
+        { label: '7 Days', tf: '15m', bars: 727 },
+        { label: '14 Days', tf: '1h', bars: 391 },
+        { label: '30 Days', tf: '1h', bars: 775 },
+        { label: '90 Days', tf: '1h', bars: 2215 },
+        { label: '6 Months', tf: '4h', bars: 1135 },
+        { label: '1 Year', tf: '4h', bars: 2245 }
+      ] : [
+        { label: '9 Hours', tf: '1m', bars: 600 },
+        { label: '21 Hours', tf: '3m', bars: 480 },
         { label: '1 Day', tf: '15m', bars: 150 },
         { label: '7 Days', tf: '1h', bars: 220 },
         { label: '15 Days', tf: '1h', bars: 415 },
         { label: '30 Days', tf: '1h', bars: 775 },
         { label: '3 Months', tf: '4h', bars: 595 },
-        { label: '6 Months', tf: '4h', bars: 1135 },
-        { label: '1 Year', tf: '1d', bars: 420 }
+        { label: '6 Months', tf: '4h', bars: 1135 }
       ];
 
       const risk = state.equity * 0.01;
-      document.getElementById('backtest-equity-note').textContent = `Account: $${state.equity.toLocaleString()} ($${risk.toLocaleString()} risk/trade)`;
+      document.getElementById('backtest-equity-note').textContent = `Account: $${state.equity.toLocaleString()} ($${risk.toLocaleString()} risk/trade • Trend+MF Filter)`;
 
       const html = periods.map(p => {
         const slice = (state.candlesByTf[p.tf] || []).slice(-p.bars);
@@ -1029,27 +930,38 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         const ind = computeIndicators(slice);
         let net = 0, trades = 0, wins = 0;
         let i = 55;
-        while (i < slice.length - 16) {
+        while (i < slice.length - 42) {
           const dot = ind.dots[i];
           if (!dot) { i++; continue; }
           const isLong = dot === 'BUY';
           const e = slice[i].c;
-          const sd = Math.max(e * 0.004, ind.atr[i] * 1.5);
-          const sl = isLong ? e - sd : e + sd;
-          const tp = isLong ? e + sd * 1.5 : e - sd * 1.5;
-          let r = -0.2;
-          for (let j = 1; j <= 16; j++) {
+          const sd = Math.max(e * 0.006, ind.atr[i] * 2.4);
+          let sl = isLong ? e - sd : e + sd;
+          let movedToBe = false;
+          const beTrigger = isLong ? e + sd * 1.1 : e - sd * 1.1;
+          const tp = isLong ? e + sd * 1.6 : e - sd * 1.6;
+          let r = 0;
+          let barsHeld = 42;
+
+          for (let j = 1; j <= 42; j++) {
             if (isLong) {
-              if (slice[i + j].l <= sl) { r = -1.05; break; }
-              if (slice[i + j].h >= tp) { r = 1.45; wins++; break; }
+              if (!movedToBe && slice[i + j].h >= beTrigger) { sl = e; movedToBe = true; }
+              if (slice[i + j].l <= sl) { r = movedToBe ? -0.04 : -1.04; barsHeld = j; break; }
+              if (slice[i + j].h >= tp) { r = 1.56; wins++; barsHeld = j; break; }
             } else {
-              if (slice[i + j].h >= sl) { r = -1.05; break; }
-              if (slice[i + j].l <= tp) { r = 1.45; wins++; break; }
+              if (!movedToBe && slice[i + j].l <= beTrigger) { sl = e; movedToBe = true; }
+              if (slice[i + j].h >= sl) { r = movedToBe ? -0.04 : -1.04; barsHeld = j; break; }
+              if (slice[i + j].l <= tp) { r = 1.56; wins++; barsHeld = j; break; }
+            }
+            if (j === 42) {
+              const rawR = isLong ? (slice[i + j].c - e) / sd : (e - slice[i + j].c) / sd;
+              r = Math.max(-1.04, Math.min(1.56, rawR)) - 0.04;
+              if (r > 0) wins++;
             }
           }
           trades++;
           net += r * risk;
-          i += 6;
+          i += Math.max(4, barsHeld);
         }
         const pos = net >= 0;
         const wr = trades ? Math.round((wins / trades) * 100) : 0;
@@ -1072,6 +984,156 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
 
       document.getElementById('backtest-cards-grid').innerHTML = html;
     }
+
+    // =========================================================================
+    // 1-CLICK MARKET CIPHER DOT OVERRIDES
+    // =========================================================================
+    function triggerManualMcDot(label, side) {
+      state.mcOverride = { label, side };
+      const badge = document.getElementById('active-mc-badge');
+      badge.textContent = label;
+      badge.className = side === 'Long'
+        ? 'px-2 py-0.5 rounded font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 font-bold'
+        : 'px-2 py-0.5 rounded font-mono text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/50 font-bold';
+      playChime(false);
+      runFullAnalysis(true);
+    }
+
+    function clearMcOverride() {
+      state.mcOverride = null;
+      const badge = document.getElementById('active-mc-badge');
+      badge.textContent = 'Auto Oscillator Mode';
+      badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] bg-[#0b0f14] text-slate-400 border border-[#1e293b]';
+      runFullAnalysis(true);
+    }
+
+    // =========================================================================
+    // 5-MINUTE TRADE GUARD & READ-ONLY HYPERLIQUID WALLET SYNC
+    // =========================================================================
+    async function syncHyperliquidWallet() {
+      const addr = document.getElementById('hl-wallet-input').value.trim();
+      if (!addr || !addr.startsWith('0x') || addr.length < 40) {
+        showToast('Paste a valid 0x... Hyperliquid public wallet address.');
+        return;
+      }
+      state.walletAddress = addr;
+      document.getElementById('hl-wallet-status').textContent = 'Syncing...';
+      await pollHyperliquidWallet();
+      clearInterval(state.walletTimer);
+      state.walletTimer = setInterval(pollHyperliquidWallet, 15000);
+    }
+
+    async function pollHyperliquidWallet() {
+      if (!state.walletAddress) return;
+      try {
+        const res = await fetch('https://api.hyperliquid.xyz/info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'clearinghouseState', user: state.walletAddress })
+        });
+        const data = await res.json();
+        const open = (data.assetPositions || []).filter(p => parseFloat(p.position.szi) !== 0);
+        if (!open.length) {
+          document.getElementById('hl-wallet-status').textContent = 'Connected (0 open trades)';
+          showToast('Wallet synced — no open perp positions found.');
+          return;
+        }
+        const chosen = open.find(p => p.position.coin === state.asset) || open[0];
+        const pos = chosen.position;
+        const szi = parseFloat(pos.szi);
+        const side = szi > 0 ? 'Long' : 'Short';
+        const entry = parseFloat(pos.entryPx);
+        state.activePosition = {
+          source: 'LIVE',
+          coin: pos.coin,
+          side,
+          entry,
+          size: Math.abs(szi),
+          leverage: pos.leverage ? Number(pos.leverage.value || 5) : 5,
+          trailStop: side === 'Long' ? entry * 0.985 : entry * 1.015
+        };
+        document.getElementById('hl-wallet-status').textContent = 'Live Wallet Synced';
+        updatePositionPnL();
+        runSupervisionCycle(true);
+        showToast(`Synced live ${pos.coin} ${side} position!`);
+      } catch (e) {
+        document.getElementById('hl-wallet-status').textContent = 'Sync error';
+      }
+    }
+
+    function updatePositionPnL() {
+      const pos = state.activePosition;
+      const mark = pos.coin === state.asset ? state.livePrice : pos.entry;
+      if (!pos.entry || !mark) return;
+      const isLong = pos.side === 'Long';
+      const pnl = isLong ? (mark - pos.entry) * pos.size : (pos.entry - mark) * pos.size;
+      const margin = (pos.entry * pos.size) / Math.max(1, pos.leverage);
+      const roe = margin > 0 ? (pnl / margin) * 100 : 0;
+
+      const titleEl = document.getElementById('sup-pos-title');
+      titleEl.textContent = `${pos.coin} ${pos.side}`;
+      titleEl.className = `text-xs font-bold mt-0.5 ${isLong ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('sup-pos-entry').textContent = `@ ${formatPrice(pos.entry)}`;
+
+      const pnlEl = document.getElementById('sup-pos-pnl');
+      pnlEl.textContent = formatSignedDollar(pnl);
+      pnlEl.className = `text-xs font-bold mt-0.5 ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('sup-pos-roe').textContent = `${roe >= 0 ? '+' : ''}${roe.toFixed(1)}%`;
+      document.getElementById('sup-trail-stop').textContent = formatPrice(pos.trailStop);
+    }
+
+    function runSupervisionCycle(manual = false) {
+      state.supSecondsLeft = 300;
+      const pos = state.activePosition;
+      const isLong = pos.side === 'Long';
+      const tfs = ['1m', '3m', '5m', '15m', '1h', '4h'];
+      const plans = tfs.map(tf => state.analysesByTf[tf]).filter(Boolean);
+      if (!plans.length) return;
+
+      const agree = plans.filter(p => p.direction === pos.side).length;
+      const bullPct = Math.round((plans.filter(p => p.direction === 'Long').length / plans.length) * 100);
+      document.getElementById('dbsi-bull-pct').textContent = `${bullPct}% Bull`;
+      document.getElementById('dbsi-bear-pct').textContent = `${100 - bullPct}% Bear`;
+      document.getElementById('dbsi-bull-bar').style.width = `${bullPct}%`;
+
+      const mark = state.livePrice || pos.entry;
+      const badge = document.getElementById('sup-directive-badge');
+      let advice = '';
+
+      if (agree <= 2) {
+        badge.textContent = 'TIGHTEN STOP';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
+        if (isLong) {
+          const nextStop = pos.trailStop + (mark - pos.trailStop) * 0.35;
+          if (nextStop > pos.trailStop && nextStop < mark) pos.trailStop = nextStop;
+        } else {
+          const nextStop = pos.trailStop - (pos.trailStop - mark) * 0.35;
+          if (nextStop < pos.trailStop && nextStop > mark) pos.trailStop = nextStop;
+        }
+        document.getElementById('sup-stop-state').textContent = 'Tightened';
+        advice = `Momentum is shifting against your ${pos.side.toLowerCase()} (only ${agree}/${plans.length} charts still agree). Stop tightened to ${formatPrice(pos.trailStop)} to lock in safety.`;
+        if (manual) playChime(true);
+      } else {
+        badge.textContent = 'HOLD';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        document.getElementById('sup-stop-state').textContent = 'Protected';
+        advice = `Your ${pos.coin} ${pos.side.toLowerCase()} looks healthy (${agree}/${plans.length} timeframes still support it). Holding current stop at ${formatPrice(pos.trailStop)}.`;
+        if (manual) playChime(false);
+      }
+
+      updatePositionPnL();
+      const pst = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' }) + ' PST';
+      document.getElementById('sup-last-updated').textContent = pst;
+      document.getElementById('sup-latest-advice').textContent = advice;
+    }
+
+    setInterval(() => {
+      state.supSecondsLeft--;
+      if (state.supSecondsLeft <= 0) runSupervisionCycle(true);
+      const m = String(Math.floor(state.supSecondsLeft / 60)).padStart(2, '0');
+      const s = String(state.supSecondsLeft % 60).padStart(2, '0');
+      document.getElementById('sup-countdown').textContent = `${m}:${s}`;
+    }, 1000);
 
     // =========================================================================
     // TRADINGVIEW BRIDGE POLLING
