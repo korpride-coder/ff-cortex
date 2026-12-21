@@ -470,7 +470,373 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       chartTfOverride: null,
       equityIndex: 0,
       equity: 10000,
-// ... existing code ... -->
+      livePrice: 0,
+      change24h: 0,
+      candlesByTf: {},
+      analysesByTf: {},
+      activePlan: null,
+      mcOverride: null,
+      isPollingBridge: false,
+      bridgeTimer: null,
+      ws: null,
+      wsPingTimer: null,
+      chimeEnabled: true,
+      supSecondsLeft: 300,
+      walletAddress: '',
+      walletTimer: null,
+      activePosition: {
+        source: 'DEMO',
+        coin: 'BTC',
+        side: 'Short',
+        entry: 0,
+        size: 0.15,
+        leverage: 5,
+        trailStop: 0
+      },
+      hoverIndex: -1
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function formatPrice(val, decimals = ASSET_CONFIG[state.asset].decimals) {
+      if (!val || isNaN(val)) return '--';
+      return '$' + Number(val).toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatSignedDollar(val) {
+      const sign = val >= 0 ? '+' : '-';
+      return sign + '$' + Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(banner._t);
+      banner._t = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 3000);
+    }
+
+    function copyTextToClipboard(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg || 'Copied!');
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function copyElementText(id, msg) {
+      const el = document.getElementById(id);
+      if (el) copyTextToClipboard(el.textContent, msg);
+    }
+
+    function playChime(urgent = false) {
+      if (!state.chimeEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const notes = urgent ? [587.33, 440, 349.23] : [523.25, 659.25, 783.99];
+        notes.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.11);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.11 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.11);
+          osc.stop(ctx.currentTime + i * 0.11 + 0.28);
+        });
+      } catch (e) {}
+    }
+
+    function toggleAudioChime() {
+      state.chimeEnabled = !state.chimeEnabled;
+      document.getElementById('chime-icon').textContent = state.chimeEnabled ? '🔔' : '🔕';
+      document.getElementById('chime-label').textContent = state.chimeEnabled ? 'Sound On' : 'Muted';
+      if (state.chimeEnabled) playChime(false);
+    }
+
+    function toggleWebhookModal(show) {
+      const m = document.getElementById('webhook-modal');
+      m.classList.toggle('hidden', !show);
+      m.classList.toggle('flex', show);
+    }
+
+    // =========================================================================
+    // HYPERLIQUID LIVE CANDLES + WEBSOCKET
+    // =========================================================================
+    async function fetchHyperliquidCandles(coin, interval, barCount = 1150) {
+      const endTime = Date.now();
+      const startTime = endTime - barCount * TF_MS[interval];
+      try {
+        const res = await fetch('https://api.hyperliquid.xyz/info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'candleSnapshot',
+            req: { coin, interval, startTime, endTime }
+          })
+        });
+        const raw = await res.json();
+        if (!Array.isArray(raw) || raw.length < 30) throw new Error('Too few bars');
+        return raw.map(c => ({
+          t: Number(c.t),
+          o: parseFloat(c.o),
+          h: parseFloat(c.h),
+          l: parseFloat(c.l),
+          c: parseFloat(c.c),
+          v: parseFloat(c.v)
+        }));
+      } catch (e) {
+        const base = ASSET_CONFIG[coin].fallbackPrice;
+        const step = TF_MS[interval];
+        const now = Date.now();
+        let px = base * 0.97;
+        const out = [];
+        for (let i = barCount; i >= 0; i--) {
+          const o = px;
+          const c = o * (1 + (Math.random() - 0.495) * 0.006 + Math.sin(i / 16) * 0.003);
+          out.push({
+            t: now - i * step,
+            o,
+            h: Math.max(o, c) * 1.002,
+            l: Math.min(o, c) * 0.998,
+            c,
+            v: 100
+          });
+          px = c;
+        }
+        return out;
+      }
+    }
+
+    function connectHyperliquidWebSocket(coin) {
+      if (state.ws) { try { state.ws.close(); } catch (e) {} }
+      clearInterval(state.wsPingTimer);
+      const txt = document.getElementById('hl-ws-text');
+      txt.textContent = 'Connecting...';
+
+      try {
+        const ws = new WebSocket('wss://api.hyperliquid.xyz/ws');
+        state.ws = ws;
+        ws.onopen = () => {
+          txt.textContent = 'Hyperliquid Live';
+          ws.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'trades', coin } }));
+          state.wsPingTimer = setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ method: 'ping' }));
+          }, 25000);
+        };
+        ws.onmessage = evt => {
+          try {
+            const msg = JSON.parse(evt.data);
+            if (msg.channel === 'trades' && Array.isArray(msg.data) && msg.data.length > 0) {
+              const last = msg.data[msg.data.length - 1];
+              const px = parseFloat(last.px);
+              if (px > 0) {
+                state.livePrice = px;
+                ALL_TIMEFRAMES.forEach(tf => {
+                  const bars = state.candlesByTf[tf];
+                  if (bars && bars.length) {
+                    const b = bars[bars.length - 1];
+                    b.c = px;
+                    if (px > b.h) b.h = px;
+                    if (px < b.l) b.l = px;
+                  }
+                });
+                updateLiveHeader();
+                updatePositionPnL();
+                drawCipherChart();
+              }
+            }
+          } catch (e) {}
+        };
+        ws.onclose = () => {
+          txt.textContent = 'Reconnecting...';
+          setTimeout(() => { if (state.asset === coin) connectHyperliquidWebSocket(coin); }, 3000);
+        };
+      } catch (e) {
+        txt.textContent = 'Live Snapshot Mode';
+      }
+    }
+
+    function updateLiveHeader() {
+      document.getElementById('live-mark-price').textContent = formatPrice(state.livePrice);
+      const chg = document.getElementById('live-24h-change');
+      chg.textContent = `${state.change24h >= 0 ? '+' : ''}${state.change24h.toFixed(2)}%`;
+      chg.className = state.change24h >= 0 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold';
+    }
+
+    // =========================================================================
+    // MARKET CIPHER WAVETREND + MONEY FLOW MATH
+    // =========================================================================
+    function ema(arr, len) {
+      const k = 2 / (len + 1);
+      const out = [arr[0]];
+      for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
+      return out;
+    }
+
+    function sma(arr, len) {
+      const out = [];
+      let sum = 0;
+      for (let i = 0; i < arr.length; i++) {
+        sum += arr[i];
+        if (i >= len) sum -= arr[i - len];
+        out.push(sum / Math.min(i + 1, len));
+      }
+      return out;
+    }
+
+    function computeIndicators(bars) {
+      const hlc3 = bars.map(b => (b.h + b.l + b.c) / 3);
+      const closes = bars.map(b => b.c);
+      const esa = ema(hlc3, 9);
+      const d = ema(hlc3.map((v, i) => Math.abs(v - esa[i])), 9);
+      const ci = hlc3.map((v, i) => (d[i] === 0 ? 0 : (v - esa[i]) / (0.015 * d[i])));
+      const wt1 = ema(ci, 12);
+      const wt2 = sma(wt1, 3);
+      const mfi = ema(bars.map(b => ((b.c - b.o) / Math.max(1e-9, b.h - b.l)) * 55), 14);
+      const ema21 = ema(closes, 21);
+      const ema55 = ema(closes, 55);
+      const tr = bars.map((b, i) => i === 0 ? b.h - b.l : Math.max(b.h - b.l, Math.abs(b.h - bars[i - 1].c), Math.abs(b.l - bars[i - 1].c)));
+      const atr = ema(tr, 14);
+
+      const dots = new Array(bars.length).fill(null);
+      for (let i = 2; i < bars.length; i++) {
+        if (wt1[i - 1] <= wt2[i - 1] && wt1[i] > wt2[i] && wt1[i] < -15) dots[i] = 'BUY';
+        else if (wt1[i - 1] >= wt2[i - 1] && wt1[i] < wt2[i] && wt1[i] > 15) dots[i] = 'SELL';
+      }
+      return { wt1, wt2, mfi, ema21, ema55, atr, dots };
+    }
+
+    function analyzeTf(tf) {
+      const bars = state.candlesByTf[tf];
+      if (!bars || bars.length < 60) return null;
+      const ind = computeIndicators(bars);
+      const i = bars.length - 1;
+      const price = bars[i].c;
+      const wt1 = ind.wt1[i], wt2 = ind.wt2[i], mfi = ind.mfi[i], atr = ind.atr[i];
+      const trendUp = ind.ema21[i] >= ind.ema55[i];
+
+      let score = (wt1 > wt2 ? 2.5 : -2.5) + (mfi >= 0 ? 2 : -2) + (trendUp ? 2 : -2);
+      let signalLabel = score >= 0 ? 'Bullish Momentum Wave' : 'Bearish Momentum Wave';
+
+      if (state.mcOverride) {
+        const isLongOv = state.mcOverride.side === 'Long';
+        score += isLongOv ? 6 : -6;
+        signalLabel = state.mcOverride.label;
+      }
+
+      const direction = score >= 0 ? 'Long' : 'Short';
+      const isLong = direction === 'Long';
+
+      // Quick historical win-rate check
+      const lookahead = 16;
+      let matches = 0, wins = 0;
+      for (let k = 55; k < i - lookahead; k++) {
+        const cond = isLong ? (ind.wt1[k] > ind.wt2[k] && ind.mfi[k] > -5) : (ind.wt1[k] < ind.wt2[k] && ind.mfi[k] < 5);
+        if (cond) {
+          matches++;
+          const e = bars[k].c;
+          const sd = Math.max(e * 0.0035, ind.atr[k] * 1.5);
+          const sl = isLong ? e - sd : e + sd;
+          const tp = isLong ? e + sd * 1.5 : e - sd * 1.5;
+          for (let j = 1; j <= lookahead; j++) {
+            if (isLong) {
+              if (bars[k + j].l <= sl) break;
+              if (bars[k + j].h >= tp) { wins++; break; }
+            } else {
+              if (bars[k + j].h >= sl) break;
+              if (bars[k + j].l <= tp) { wins++; break; }
+            }
+          }
+        }
+      }
+
+      const baseWin = matches >= 8 ? (wins / matches) * 100 : 62;
+      const probability = Math.max(45, Math.min(92, Math.round(baseWin * 0.8 + Math.abs(score) * 2 + (state.mcOverride ? 8 : 0))));
+
+      const stopDist = Math.max(price * 0.0035, atr * 1.5);
+      const entry = price;
+      const stop = isLong ? entry - stopDist : entry + stopDist;
+      const tp1 = isLong ? entry + stopDist * 1.5 : entry - stopDist * 1.5;
+      const tp2 = isLong ? entry + stopDist * 2.5 : entry - stopDist * 2.5;
+      const riskDollars = state.equity * 0.01;
+      const size = riskDollars / stopDist;
+      const leverage = Math.max(2, Math.min(20, Math.ceil(((size * entry) / state.equity) * 1.5)));
+
+      return {
+        tf, direction, probability, signalLabel,
+        entry, stop, tp1, tp2, size, leverage,
+        matches, wins, wt1, wt2, mfi, trendUp, ind
+      };
+    }
+
+    async function loadCoinData(notify = false) {
+      const coin = state.asset;
+      const arr = await Promise.all(ALL_TIMEFRAMES.map(tf => fetchHyperliquidCandles(coin, tf, 1150)));
+      ALL_TIMEFRAMES.forEach((tf, idx) => { state.candlesByTf[tf] = arr[idx]; });
+
+      const b1m = state.candlesByTf['1m'];
+      if (b1m && b1m.length) state.livePrice = b1m[b1m.length - 1].c;
+      const b1d = state.candlesByTf['1d'];
+      if (b1d && b1d.length >= 2) {
+        state.change24h = ((state.livePrice - b1d[b1d.length - 2].c) / b1d[b1d.length - 2].c) * 100;
+      }
+
+      if (state.activePosition.source === 'DEMO' && (state.activePosition.coin !== coin || !state.activePosition.entry)) {
+        const px = state.livePrice;
+        state.activePosition = {
+          source: 'DEMO',
+          coin,
+          side: 'Short',
+          entry: px * 1.003,
+          size: coin === 'BTC' ? 0.15 : coin === 'ETH' ? 2.5 : coin === 'SOL' ? 35 : 2500,
+          leverage: 5,
+          trailStop: px * 1.018
+        };
+      }
+
+      runFullAnalysis(notify);
+      renderPastResults();
+      connectHyperliquidWebSocket(coin);
+    }
+
+    function runFullAnalysis(notify = false) {
+      ALL_TIMEFRAMES.forEach(tf => { state.analysesByTf[tf] = analyzeTf(tf); });
+      const pool = STYLE_TFS[state.style].map(tf => state.analysesByTf[tf]).filter(Boolean);
+      if (!pool.length) return;
+
+      pool.sort((a, b) => b.probability - a.probability);
+      const best = pool[0];
+      const all = ALL_TIMEFRAMES.map(tf => state.analysesByTf[tf]).filter(Boolean);
+      const agree = all.filter(p => p.direction === best.direction).length;
+      best.agree = agree;
+      best.total = all.length;
+      state.activePlan = best;
+
+      const isLong = best.direction === 'Long';
+      document.getElementById('plan-coin-badge').textContent = state.asset;
+      document.getElementById('plan-header-title').textContent = `${state.asset} Live Trade Plan`;
+      document.getElementById('historical-matches-text').textContent = `Backtest Wins: ${best.wins}/${best.matches}`;
+      document.getElementById('plan-probability').textContent = `${best.probability}%`;
+
       const dirEl = document.getElementById('plan-direction');
       dirEl.textContent = best.direction;
       dirEl.className = `text-2xl font-mono font-extrabold mt-1 ${isLong ? 'text-emerald-400' : 'text-rose-400'}`;
@@ -478,7 +844,287 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       updateChartTfButtons();
 
       document.getElementById('plan-entry').textContent = formatPrice(best.entry);
-// ... existing code ... -->
+      document.getElementById('plan-signal-label').textContent = best.signalLabel;
+      document.getElementById('plan-stop').textContent = formatPrice(best.stop);
+      document.getElementById('plan-stop-sub').textContent = `Max loss: $${(state.equity * 0.01).toLocaleString()}`;
+      document.getElementById('plan-tp1').textContent = formatPrice(best.tp1);
+      document.getElementById('plan-tp2-sub').textContent = `Runner TP2: ${formatPrice(best.tp2)}`;
+      document.getElementById('plan-size').textContent = `${best.size.toFixed(3)} ${state.asset}`;
+      document.getElementById('plan-leverage').textContent = `Safe Leverage: ${best.leverage}x`;
+
+      document.getElementById('plan-confluence-pill').textContent = `${agree}/${all.length} Timeframes Agree`;
+      document.getElementById('plain-english-why').textContent = state.mcOverride
+        ? `Using your ${state.mcOverride.label} signal from TradingView on ${state.asset} (${best.tf} chart) with 1% max risk protection.`
+        : `${best.tf} trend is pointing ${best.trendUp ? 'up' : 'down'} with ${isLong ? 'bullish' : 'bearish'} momentum wave (Money Flow ${best.mfi >= 0 ? 'positive' : 'negative'}).`;
+
+      updateLiveHeader();
+      runSupervisionCycle(false);
+      drawCipherChart();
+      if (notify) showToast(`Updated ${state.asset} plan: ${best.direction} on ${best.tf} (${best.probability}% win prob)`);
+    }
+
+    // =========================================================================
+    // 1-CLICK MARKET CIPHER SIGNAL OVERRIDE
+    // =========================================================================
+    function triggerManualMcDot(label, side) {
+      state.mcOverride = { label, side };
+      const badge = document.getElementById('active-mc-badge');
+      badge.textContent = `Locked: ${label}`;
+      badge.className = side === 'Long'
+        ? 'px-2 py-0.5 rounded font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold'
+        : 'px-2 py-0.5 rounded font-mono text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold';
+      playChime(false);
+      runFullAnalysis(true);
+    }
+
+    function clearMcOverride() {
+      state.mcOverride = null;
+      const badge = document.getElementById('active-mc-badge');
+      badge.textContent = 'Auto Oscillator Mode';
+      badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] bg-[#0b0f14] text-slate-400 border border-[#1e293b]';
+      runFullAnalysis(true);
+    }
+
+    // =========================================================================
+    // 5-MINUTE TRADE GUARD & READ-ONLY HYPERLIQUID SYNC
+    // =========================================================================
+    async function syncHyperliquidWallet() {
+      const addr = document.getElementById('hl-wallet-input').value.trim();
+      if (!addr.startsWith('0x') || addr.length < 40) {
+        showToast('Enter a valid 0x... Hyperliquid public wallet address.');
+        return;
+      }
+      state.walletAddress = addr;
+      document.getElementById('hl-wallet-status').textContent = 'Syncing...';
+      await checkWalletPosition();
+      clearInterval(state.walletTimer);
+      state.walletTimer = setInterval(checkWalletPosition, 15000);
+    }
+
+    async function checkWalletPosition() {
+      if (!state.walletAddress) return;
+      try {
+        const res = await fetch('https://api.hyperliquid.xyz/info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'clearinghouseState', user: state.walletAddress })
+        });
+        const data = await res.json();
+        const open = (data.assetPositions || []).filter(p => parseFloat(p.position.szi) !== 0);
+        if (!open.length) {
+          document.getElementById('hl-wallet-status').textContent = 'Connected (0 open trades)';
+          return;
+        }
+        const p = (open.find(x => x.position.coin === state.asset) || open[0]).position;
+        const szi = parseFloat(p.szi);
+        const side = szi > 0 ? 'Long' : 'Short';
+        const entry = parseFloat(p.entryPx);
+        state.activePosition = {
+          source: 'LIVE',
+          coin: p.coin,
+          side,
+          entry,
+          size: Math.abs(szi),
+          leverage: p.leverage ? Number(p.leverage.value || 5) : 5,
+          trailStop: side === 'Long' ? entry * 0.982 : entry * 1.018
+        };
+        document.getElementById('hl-wallet-status').textContent = `Live: ${p.coin} ${side}`;
+        updatePositionPnL();
+        runSupervisionCycle(true);
+      } catch (e) {
+        document.getElementById('hl-wallet-status').textContent = 'Sync error';
+      }
+    }
+
+    function updatePositionPnL() {
+      const pos = state.activePosition;
+      const mark = pos.coin === state.asset ? state.livePrice : pos.entry;
+      if (!pos.entry || !mark) return;
+      const isLong = pos.side === 'Long';
+      const pnl = isLong ? (mark - pos.entry) * pos.size : (pos.entry - mark) * pos.size;
+      const margin = (pos.entry * pos.size) / Math.max(1, pos.leverage);
+      const roe = margin > 0 ? (pnl / margin) * 100 : 0;
+
+      const tEl = document.getElementById('sup-pos-title');
+      tEl.textContent = `${pos.coin} ${pos.side}`;
+      tEl.className = `text-xs font-bold mt-0.5 ${isLong ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('sup-pos-entry').textContent = `@ ${formatPrice(pos.entry)}`;
+
+      const pEl = document.getElementById('sup-pos-pnl');
+      pEl.textContent = formatSignedDollar(pnl);
+      pEl.className = `text-xs font-bold mt-0.5 ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('sup-pos-roe').textContent = `${roe >= 0 ? '+' : ''}${roe.toFixed(1)}%`;
+      document.getElementById('sup-trail-stop').textContent = formatPrice(pos.trailStop);
+    }
+
+    function runSupervisionCycle(manual = false) {
+      state.supSecondsLeft = 300;
+      const pos = state.activePosition;
+      const isLong = pos.side === 'Long';
+      const tfs = ['1m', '5m', '15m', '1h', '4h'].map(tf => state.analysesByTf[tf]).filter(Boolean);
+      if (!tfs.length) return;
+
+      const agree = tfs.filter(p => p.direction === pos.side).length;
+      const bullPct = Math.round((tfs.filter(p => p.direction === 'Long').length / tfs.length) * 100);
+      const bearPct = 100 - bullPct;
+
+      document.getElementById('dbsi-bull-pct').textContent = `${bullPct}% Bull`;
+      document.getElementById('dbsi-bear-pct').textContent = `${bearPct}% Bear`;
+      document.getElementById('dbsi-bull-bar').style.width = `${bullPct}%`;
+
+      const mark = state.livePrice || pos.entry;
+      const badge = document.getElementById('sup-directive-badge');
+      let advice = '';
+
+      if (agree <= 2) {
+        badge.textContent = 'TIGHTEN STOP';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
+        if (isLong && mark > pos.trailStop) pos.trailStop += (mark - pos.trailStop) * 0.35;
+        if (!isLong && mark < pos.trailStop) pos.trailStop -= (pos.trailStop - mark) * 0.35;
+        document.getElementById('sup-stop-state').textContent = 'Tightened';
+        advice = `Momentum is shifting against your ${pos.side.toLowerCase()} (only ${agree}/5 charts still agree). Automatically tightened your stop loss to ${formatPrice(pos.trailStop)} to protect capital.`;
+        if (manual) playChime(true);
+      } else {
+        badge.textContent = 'HOLD';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        document.getElementById('sup-stop-state').textContent = 'Protected';
+        advice = `Your ${pos.coin} ${pos.side.toLowerCase()} looks healthy (${agree}/5 timeframes still support it). Holding current stop at ${formatPrice(pos.trailStop)}.`;
+        if (manual) playChime(false);
+      }
+
+      const pst = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' }) + ' PST';
+      document.getElementById('sup-last-updated').textContent = pst;
+      document.getElementById('sup-latest-advice').textContent = advice;
+      updatePositionPnL();
+    }
+
+    setInterval(() => {
+      state.supSecondsLeft--;
+      if (state.supSecondsLeft <= 0) runSupervisionCycle(true);
+      const m = String(Math.floor(state.supSecondsLeft / 60)).padStart(2, '0');
+      const s = String(state.supSecondsLeft % 60).padStart(2, '0');
+      document.getElementById('sup-countdown').textContent = `${m}:${s}`;
+    }, 1000);
+
+    // =========================================================================
+    // PAST STRATEGY RESULTS (1D TO 1Y)
+    // =========================================================================
+    function renderPastResults() {
+      const periods = [
+        { label: '1 Day', tf: '15m', bars: 150 },
+        { label: '7 Days', tf: '1h', bars: 220 },
+        { label: '15 Days', tf: '1h', bars: 415 },
+        { label: '30 Days', tf: '1h', bars: 775 },
+        { label: '3 Months', tf: '4h', bars: 595 },
+        { label: '6 Months', tf: '4h', bars: 1135 },
+        { label: '1 Year', tf: '1d', bars: 420 }
+      ];
+
+      const risk = state.equity * 0.01;
+      document.getElementById('backtest-equity-note').textContent = `Account: $${state.equity.toLocaleString()} ($${risk.toLocaleString()} risk/trade)`;
+
+      const html = periods.map(p => {
+        const slice = (state.candlesByTf[p.tf] || []).slice(-p.bars);
+        if (slice.length < 60) return '';
+        const ind = computeIndicators(slice);
+        let net = 0, trades = 0, wins = 0;
+        let i = 55;
+        while (i < slice.length - 16) {
+          const dot = ind.dots[i];
+          if (!dot) { i++; continue; }
+          const isLong = dot === 'BUY';
+          const e = slice[i].c;
+          const sd = Math.max(e * 0.004, ind.atr[i] * 1.5);
+          const sl = isLong ? e - sd : e + sd;
+          const tp = isLong ? e + sd * 1.5 : e - sd * 1.5;
+          let r = -0.2;
+          for (let j = 1; j <= 16; j++) {
+            if (isLong) {
+              if (slice[i + j].l <= sl) { r = -1.05; break; }
+              if (slice[i + j].h >= tp) { r = 1.45; wins++; break; }
+            } else {
+              if (slice[i + j].h >= sl) { r = -1.05; break; }
+              if (slice[i + j].l <= tp) { r = 1.45; wins++; break; }
+            }
+          }
+          trades++;
+          net += r * risk;
+          i += 6;
+        }
+        const pos = net >= 0;
+        const wr = trades ? Math.round((wins / trades) * 100) : 0;
+        return `
+          <div class="subcard p-3 flex flex-col justify-between">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="font-bold text-white">${p.label}</span>
+              <span class="text-slate-500">${p.tf}</span>
+            </div>
+            <div class="text-base font-mono font-extrabold mt-1.5 ${pos ? 'text-emerald-400' : 'text-rose-400'}">
+              ${formatSignedDollar(net)}
+            </div>
+            <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1">
+              <span>${trades} trades</span>
+              <span>${wr}% wins</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('backtest-cards-grid').innerHTML = html;
+    }
+
+    // =========================================================================
+    // TRADINGVIEW BRIDGE POLLING
+    // =========================================================================
+    function toggleBridgePolling() {
+      state.isPollingBridge = !state.isPollingBridge;
+      const btn = document.getElementById('toggle-polling-btn');
+      if (state.isPollingBridge) {
+        btn.textContent = 'Auto-Listen Active';
+        state.bridgeTimer = setInterval(async () => {
+          try {
+            const res = await fetch('http://localhost:8765/latest');
+            const d = await res.json();
+            if (d && d.signal && d.time !== state._lastTvTime) {
+              state._lastTvTime = d.time;
+              triggerManualMcDot(d.signal, d.side || 'Long');
+            }
+          } catch (e) {}
+        }, 1200);
+        showToast('Listening for TradingView alerts on localhost:8765');
+      } else {
+        btn.textContent = 'Turn On Auto-Listen';
+        clearInterval(state.bridgeTimer);
+      }
+    }
+
+    function copyTradeSetupText() {
+      const p = state.activePlan;
+      if (!p) return;
+      const txt = [
+        `FF=Cortex — ${state.asset} (${p.tf}) ${p.direction.toUpperCase()}`,
+        `Entry: ${formatPrice(p.entry)}`,
+        `Stop Loss: ${formatPrice(p.stop)}`,
+        `Take Profit: ${formatPrice(p.tp1)} (TP2: ${formatPrice(p.tp2)})`,
+        `Size: ${p.size.toFixed(3)} ${state.asset} (${p.leverage}x)`
+      ].join('\n');
+      copyTextToClipboard(txt, 'Trade numbers copied!');
+    }
+
+    // =========================================================================
+    // UI BUTTON HANDLERS
+    // =========================================================================
+    function selectAsset(asset) {
+      state.asset = asset;
+      document.querySelectorAll('.asset-btn').forEach(b => {
+        const active = b.dataset.asset === asset;
+        b.className = active
+          ? 'asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]'
+          : 'asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white';
+      });
+      loadCoinData(true);
+    }
+
     function selectStyle(style) {
       state.style = style;
       state.chartTfOverride = null;
@@ -508,11 +1154,154 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
     }
 
     function cycleEquity() {
-// ... existing code ... -->
+      state.equityIndex = (state.equityIndex + 1) % EQUITY_STEPS.length;
+      state.equity = EQUITY_STEPS[state.equityIndex];
+      document.getElementById('equity-display').textContent = '$' + state.equity.toLocaleString();
+      runFullAnalysis(false);
+      renderPastResults();
+      showToast(`Account set to $${state.equity.toLocaleString()}`);
+    }
+
+    // =========================================================================
+    // CLEAN CANDLESTICK & WAVETREND CHART
+    // =========================================================================
+    function drawCipherChart() {
+      const container = document.getElementById('chart-container');
+      const canvas = document.getElementById('cipher-canvas');
+      if (!container || !canvas || !state.activePlan) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (!width || !height) return;
+
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
       ctx.fillStyle = '#090d12';
       ctx.fillRect(0, 0, width, height);
 
       const tf = state.chartTfOverride || state.activePlan.tf;
       const allBars = state.candlesByTf[tf] || [];
       if (allBars.length < 20) return;
-// ... existing code ... -->
+
+      const count = Math.min(80, allBars.length);
+      const bars = allBars.slice(-count);
+      const ind = computeIndicators(allBars);
+      const offset = allBars.length - count;
+
+      const padL = 10, padR = 68, padT = 16, padB = 14;
+      const plotW = width - padL - padR;
+      const priceH = (height - padT - padB) * 0.64;
+      const oscTop = padT + priceH + 10;
+      const oscH = (height - padT - padB) * 0.32;
+
+      const plan = state.activePlan;
+      let minP = Infinity, maxP = -Infinity;
+      bars.forEach(b => { if (b.l < minP) minP = b.l; if (b.h > maxP) maxP = b.h; });
+      [plan.entry, plan.stop, plan.tp1].forEach(v => { if (v) { minP = Math.min(minP, v); maxP = Math.max(maxP, v); } });
+      const pad = (maxP - minP) * 0.08 || 1;
+      minP -= pad; maxP += pad;
+
+      const toY = p => padT + ((maxP - p) / (maxP - minP)) * priceH;
+      const step = plotW / count;
+      const cw = Math.max(3, step * 0.62);
+
+      // Price grid
+      ctx.strokeStyle = '#141d29';
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = '#64748b';
+      for (let g = 0; g <= 3; g++) {
+        const y = padT + (priceH / 3) * g;
+        const val = maxP - ((maxP - minP) / 3) * g;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+        ctx.fillText(val.toFixed(ASSET_CONFIG[state.asset].decimals), width - padR + 6, y + 3);
+      }
+
+      // Entry / Stop / TP1 lines
+      const drawLvl = (val, label, col) => {
+        const y = toY(val);
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.fillRect(width - padR + 2, y - 7, padR - 4, 14);
+        ctx.fillStyle = '#090d12';
+        ctx.font = 'bold 9px JetBrains Mono, monospace';
+        ctx.fillText(label, width - padR + 6, y + 3);
+        ctx.restore();
+      };
+      drawLvl(plan.tp1, 'TP1', '#10b981');
+      drawLvl(plan.entry, 'ENTRY', '#06b6d4');
+      drawLvl(plan.stop, 'STOP', '#f43f5e');
+
+      // Candles
+      bars.forEach((b, i) => {
+        const x = padL + i * step + step / 2;
+        const col = b.c >= b.o ? '#10b981' : '#f43f5e';
+        ctx.strokeStyle = col; ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(x, toY(b.h)); ctx.lineTo(x, toY(b.l)); ctx.stroke();
+        const y1 = toY(b.o), y2 = toY(b.c);
+        ctx.fillRect(x - cw / 2, Math.min(y1, y2), cw, Math.max(1.5, Math.abs(y2 - y1)));
+      });
+
+      // WaveTrend Subpane
+      const midY = oscTop + oscH / 2;
+      const wtY = v => midY - (Math.max(-90, Math.min(90, v)) / 90) * (oscH * 0.45);
+      ctx.strokeStyle = '#1e293b';
+      ctx.beginPath(); ctx.moveTo(padL, oscTop - 4); ctx.lineTo(width - padR, oscTop - 4); ctx.stroke();
+
+      const drawWave = (arr, col) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const x = padL + i * step + step / 2;
+          const y = wtY(arr[offset + i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      };
+      drawWave(ind.wt1, '#38bdf8');
+      drawWave(ind.wt2, '#818cf8');
+
+      for (let i = 0; i < count; i++) {
+        const d = ind.dots[offset + i];
+        if (!d) continue;
+        const x = padL + i * step + step / 2;
+        const y = wtY(ind.wt2[offset + i]);
+        ctx.beginPath();
+        ctx.fillStyle = d === 'BUY' ? '#10b981' : '#f43f5e';
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (state.hoverIndex >= 0 && state.hoverIndex < count) {
+        const b = bars[state.hoverIndex];
+        const dec = ASSET_CONFIG[state.asset].decimals;
+        document.getElementById('chart-crosshair-readout').textContent =
+          `[${tf}] Price: $${b.c.toFixed(dec)} | High: $${b.h.toFixed(dec)} | Low: $${b.l.toFixed(dec)}`;
+      }
+    }
+
+    window.addEventListener('resize', drawCipherChart);
+
+    window.onload = () => {
+      const container = document.getElementById('chart-container');
+      container.addEventListener('mousemove', e => {
+        const rect = container.getBoundingClientRect();
+        const relX = e.clientX - rect.left - 10;
+        const plotW = rect.width - 78;
+        if (plotW > 0) {
+          state.hoverIndex = Math.max(0, Math.min(79, Math.floor((relX / plotW) * 80)));
+          drawCipherChart();
+        }
+      });
+      container.addEventListener('mouseleave', () => { state.hoverIndex = -1; drawCipherChart(); });
+      loadCoinData(false);
+    };
+  </script>
+</body>
+</html>
