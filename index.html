@@ -233,8 +233,8 @@
 
         <div class="subcard p-3.5 col-span-2 sm:col-span-1">
           <div class="text-[11px] font-semibold uppercase text-slate-400">Suggested Size</div>
-          <div id="plan-size" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300 mt-1">-- BTC</div>
-          <div id="plan-leverage" class="text-xs font-mono text-slate-400 mt-0.5">Safe Leverage: 5x</div>
+          <div id="plan-size" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300 mt-1">$--</div>
+          <div id="plan-leverage" class="text-xs font-mono text-slate-400 mt-0.5">Margin: $-- @ 3x</div>
         </div>
       </div>
 
@@ -876,8 +876,10 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       document.getElementById('plan-stop-sub').textContent = `Max loss: $${(state.equity * 0.01).toLocaleString()}`;
       document.getElementById('plan-tp1').textContent = formatPrice(best.tp1);
       document.getElementById('plan-tp2-sub').textContent = `Runner TP2: ${formatPrice(best.tp2)}`;
-      document.getElementById('plan-size').textContent = `${best.size.toFixed(3)} ${state.asset}`;
-      document.getElementById('plan-leverage').textContent = `Safe Leverage: ${best.leverage}x`;
+      const usdSize = best.size * best.entry;
+      const initMargin = usdSize / best.leverage;
+      document.getElementById('plan-size').textContent = `$${Math.round(usdSize).toLocaleString('en-US')}`;
+      document.getElementById('plan-leverage').textContent = `Margin: $${Math.round(initMargin).toLocaleString('en-US')} @ ${best.leverage}x • ${best.size.toFixed(3)} ${state.asset}`;
 
       document.getElementById('plan-confluence-pill').textContent = `${agree}/${all.length} Timeframes Agree`;
       document.getElementById('plain-english-why').textContent = state.mcOverride
@@ -1164,12 +1166,15 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
     function copyTradeSetupText() {
       const p = state.activePlan;
       if (!p) return;
+      const usdVal = p.size * p.entry;
+      const usdSize = Math.round(usdVal).toLocaleString('en-US');
+      const initMargin = Math.round(usdVal / p.leverage).toLocaleString('en-US');
       const txt = [
         `FF=Cortex — ${state.asset} (${p.tf}) ${p.direction.toUpperCase()}`,
         `Entry: ${formatPrice(p.entry)}`,
         `Stop Loss: ${formatPrice(p.stop)}`,
         `Take Profit: ${formatPrice(p.tp1)} (TP2: ${formatPrice(p.tp2)})`,
-        `Size: ${p.size.toFixed(3)} ${state.asset} (${p.leverage}x)`
+        `Size: $${usdSize} (Initial Margin: $${initMargin} @ ${p.leverage}x • ${p.size.toFixed(3)} ${state.asset})`
       ].join('\n');
       copyTextToClipboard(txt, 'Trade numbers copied!');
     }
