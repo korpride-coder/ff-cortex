@@ -1241,7 +1241,7 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       canvas.height = Math.floor(height * dpr);
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
-
+      // Clear background
       ctx.fillStyle = '#090d12';
       ctx.fillRect(0, 0, width, height);
 
@@ -1363,6 +1363,13 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       });
       container.addEventListener('mouseleave', () => { state.hoverIndex = -1; drawCipherChart(); });
       loadCoinData(false);
+
+      // Keep Live Trade Plan (Entry, Stop, TP1, Probability) real-time every 5s
+      setInterval(() => {
+        if (state.livePrice > 0 && state.candlesByTf['1m']) {
+          runFullAnalysis(false);
+        }
+      }, 5000);
     };
   </script>
 </body>
