@@ -152,7 +152,7 @@
         <div class="md:col-span-3 flex flex-col justify-end">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">3. Refresh Setup</div>
           <button onclick="runFullAnalysis(true)" class="w-full py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-amber-500 via-orange-500 to-[#06b6d4] text-slate-950 hover:opacity-95 transition shadow-lg">
-            ⚡ Scan Best Trade Now
+            🔄 Refresh Setup
           </button>
         </div>
       </div>
@@ -846,7 +846,8 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
 
     function runFullAnalysis(notify = false) {
       ALL_TIMEFRAMES.forEach(tf => { state.analysesByTf[tf] = analyzeTf(tf); });
-      const pool = STYLE_TFS[state.style].map(tf => state.analysesByTf[tf]).filter(Boolean);
+      const targetTfs = state.chartTfOverride ? [state.chartTfOverride] : STYLE_TFS[state.style];
+      const pool = targetTfs.map(tf => state.analysesByTf[tf]).filter(Boolean);
       if (!pool.length) return;
 
       pool.sort((a, b) => b.probability - a.probability);
@@ -864,9 +865,9 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       document.getElementById('plan-probability').textContent = `${best.probability}%`;
 
       const dirEl = document.getElementById('plan-direction');
-      dirEl.textContent = best.direction;
+      document.getElementById('plan-direction').textContent = best.direction;
       dirEl.className = `text-2xl font-mono font-extrabold mt-1 ${isLong ? 'text-emerald-400' : 'text-rose-400'}`;
-      document.getElementById('plan-tf-sub').textContent = `Best on ${best.tf} chart`;
+      document.getElementById('plan-tf-sub').textContent = state.chartTfOverride ? `Locked to ${best.tf} chart` : `Best on ${best.tf} chart`;
       updateChartTfButtons();
 
       document.getElementById('plan-entry').textContent = formatPrice(best.entry);
@@ -1201,8 +1202,7 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
 
     function selectChartTimeframe(tf) {
       state.chartTfOverride = tf;
-      updateChartTfButtons();
-      drawCipherChart();
+      runFullAnalysis(true);
     }
 
     function updateChartTfButtons() {
