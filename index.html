@@ -50,6 +50,11 @@
     input[type="number"]::-webkit-outer-spin-button {
       opacity: 0.6;
     }
+    #equity-input::-webkit-inner-spin-button,
+    #equity-input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
@@ -109,10 +114,20 @@
           <span id="hl-ws-text" class="text-emerald-300 font-semibold">Connecting Live Feed...</span>
         </div>
 
-        <!-- Account Size Cycle -->
-        <button onclick="cycleEquity()" class="px-3 py-1.5 rounded-xl bg-[#11161f] border border-[#1e293b] hover:border-amber-400/60 text-xs font-mono text-slate-200 transition">
-          Account: <span id="equity-display" class="font-bold text-amber-300">$10,000</span>
-        </button>
+        <!-- Manual Account Balance Input + Quick Preset Cycle -->
+        <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#11161f] border border-[#1e293b] focus-within:border-amber-400/70 text-xs font-mono text-slate-200 transition">
+          <span class="text-slate-400">Account:</span>
+          <span class="font-bold text-amber-300">$</span>
+          <input id="equity-input" type="number" min="1" step="any" value="10000"
+            onchange="setManualEquity(this.value, true)"
+            onkeydown="if(event.key==='Enter'){this.blur();}"
+            title="원하는 계좌 잔액을 직접 입력하세요"
+            class="w-20 bg-transparent font-bold text-amber-300 focus:outline-none text-right" />
+          <button onclick="cycleEquity()" title="빠른 프리셋 전환 ($10K / $25K / $50K / $100K)"
+            class="ml-1 px-1.5 py-0.5 rounded bg-[#0d1219] hover:bg-amber-500/20 text-[10px] text-slate-400 hover:text-amber-300 transition">
+            ↻
+          </button>
+        </div>
 
         <!-- DCA Drawdown Limit & Position Calculator Modal Button -->
         <button onclick="toggleDcaModal(true)" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 text-xs font-semibold text-amber-200 transition flex items-center gap-1.5 shadow-[0_0_14px_rgba(245,158,11,0.18)]">
@@ -768,6 +783,7 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
     };
 
     const EQUITY_STEPS = [10000, 25000, 50000, 100000];
+    const EQUITY_STORAGE_KEY = 'ff_cortex_manual_equity';
 
     const state = {
       asset: 'BTC',
@@ -908,36 +924,59 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       }));
     }
 
-    async function fetchHyperliquidCandles(coin, interval, barCount = 2400) {
+    async function fetchHyperliquidCandles(coin, interval, barCount = 1800) {
       const endTime = Date.now();
       const step = TF_MS[interval];
-      const midTime = endTime - Math.floor(barCount / 2) * step;
-      const startTime = endTime - barCount * step;
+      const chunkSize = 450;
+      const numChunks = Math.ceil(barCount / chunkSize);
+
       try {
-        const [older, newer] = await Promise.all([
-          fetchHyperliquidChunk(coin, interval, startTime, midTime - step),
-          fetchHyperliquidChunk(coin, interval, midTime, endTime)
-        ]);
-        const merged = [...older, ...newer];
+        const promises = [];
+        for (let c = numChunks - 1; c >= 0; c--) {
+          const cEnd = endTime - c * chunkSize * step;
+          const cStart = cEnd - chunkSize * step;
+          promises.push(fetchHyperliquidChunk(coin, interval, cStart, cEnd - (c > 0 ? 1 : 0)));
+        }
+        const results = await Promise.all(promises);
+        const rawMerged = results.flat().sort((a, b) => a.t - b.t);
+
+        // Deduplicate by timestamp
+        const merged = [];
+        for (const bar of rawMerged) {
+          if (!merged.length || merged[merged.length - 1].t !== bar.t) {
+            merged.push(bar);
+          }
+        }
         if (merged.length < 30) throw new Error('Too few bars');
         return merged;
       } catch (e) {
-        const base = ASSET_CONFIG[coin].fallbackPrice;
+        // Fetch current real mark price so fallback never creates a $96k->$47k cliff
+        let base = state.livePrice || ASSET_CONFIG[coin].fallbackPrice;
+        try {
+          const midRes = await fetch('https://api.hyperliquid.xyz/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'allMids' })
+          });
+          const mids = await midRes.json();
+          if (mids && mids[coin]) base = parseFloat(mids[coin]);
+        } catch (err) {}
+
         const now = Date.now();
-        let px = base * 0.97;
         const out = [];
-        for (let i = barCount; i >= 0; i--) {
-          const o = px;
-          const c = o * (1 + (Math.random() - 0.495) * 0.006 + Math.sin(i / 16) * 0.003);
-          out.push({
+        let px = base;
+        for (let i = 0; i <= 500; i++) {
+          const c = px;
+          const o = c * (1 + (Math.random() - 0.5) * 0.002);
+          out.unshift({
             t: now - i * step,
             o,
-            h: Math.max(o, c) * 1.002,
-            l: Math.min(o, c) * 0.998,
+            h: Math.max(o, c) * 1.001,
+            l: Math.min(o, c) * 0.999,
             c,
             v: 100
           });
-          px = c;
+          px = o;
         }
         return out;
       }
@@ -1116,7 +1155,7 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
 
     async function loadCoinData(notify = false) {
       const coin = state.asset;
-      const arr = await Promise.all(ALL_TIMEFRAMES.map(tf => fetchHyperliquidCandles(coin, tf, 2400)));
+      const arr = await Promise.all(ALL_TIMEFRAMES.map(tf => fetchHyperliquidCandles(coin, tf, 1800)));
       ALL_TIMEFRAMES.forEach((tf, idx) => { state.candlesByTf[tf] = arr[idx]; });
 
       const b1m = state.candlesByTf['1m'];
@@ -1205,14 +1244,14 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
 
     function renderPastResults() {
       const periods = state.extendedHistory ? [
-        { label: '36 Hours', tf: '1m', bars: 2215 },
-        { label: '4.5 Days', tf: '3m', bars: 2215 },
+        { label: '24 Hours', tf: '1m', bars: 1500 },
+        { label: '3.5 Days', tf: '3m', bars: 1700 },
         { label: '7 Days', tf: '15m', bars: 727 },
         { label: '14 Days', tf: '1h', bars: 391 },
         { label: '30 Days', tf: '1h', bars: 775 },
-        { label: '90 Days', tf: '1h', bars: 2215 },
+        { label: '70 Days', tf: '1h', bars: 1750 },
         { label: '6 Months', tf: '4h', bars: 1135 },
-        { label: '1 Year', tf: '4h', bars: 2245 }
+        { label: '9 Months', tf: '4h', bars: 1700 }
       ] : [
         { label: '9 Hours', tf: '1m', bars: 600 },
         { label: '21 Hours', tf: '3m', bars: 480 },
@@ -1615,13 +1654,27 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       });
     }
 
-    function cycleEquity() {
-      state.equityIndex = (state.equityIndex + 1) % EQUITY_STEPS.length;
-      state.equity = EQUITY_STEPS[state.equityIndex];
-      document.getElementById('equity-display').textContent = '$' + state.equity.toLocaleString();
+    function setManualEquity(rawVal, notify = true) {
+      const parsed = parseFloat(String(rawVal).replace(/,/g, ''));
+      const val = (!isNaN(parsed) && parsed > 0) ? parsed : 10000;
+      state.equity = val;
+      localStorage.setItem(EQUITY_STORAGE_KEY, String(val));
+
+      const eqInput = document.getElementById('equity-input');
+      if (eqInput) eqInput.value = val;
+
+      const dcaBal = document.getElementById('dca-balance');
+      if (dcaBal) dcaBal.value = val;
+
       runFullAnalysis(false);
       renderPastResults();
-      showToast(`Account set to $${state.equity.toLocaleString()}`);
+      if (dcaState._initialized) dcaRecalc();
+      if (notify) showToast(`Account balance set to $${val.toLocaleString('en-US')}`);
+    }
+
+    function cycleEquity() {
+      state.equityIndex = (state.equityIndex + 1) % EQUITY_STEPS.length;
+      setManualEquity(EQUITY_STEPS[state.equityIndex], true);
     }
 
     // =========================================================================
@@ -2192,6 +2245,14 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
     window.addEventListener('resize', drawCipherChart);
 
     window.onload = () => {
+      // Restore saved manual account balance if present
+      const savedEq = parseFloat(localStorage.getItem(EQUITY_STORAGE_KEY));
+      if (!isNaN(savedEq) && savedEq > 0) {
+        state.equity = savedEq;
+        const eqInput = document.getElementById('equity-input');
+        if (eqInput) eqInput.value = savedEq;
+      }
+
       const container = document.getElementById('chart-container');
       container.addEventListener('mousemove', e => {
         const rect = container.getBoundingClientRect();
