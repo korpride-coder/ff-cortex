@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FF=Cortex — Simplified Trade Scanner &amp; Supervisor</title>
-  <!-- External Shortcut / Tab / App Icon (keeps internal header SVG untouched) -->
   <link rel="icon" type="image/png" sizes="512x512" href="./cortex-logo.png" />
   <link rel="apple-touch-icon" href="./cortex-logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -68,7 +67,6 @@
   <!-- TOP HEADER -->
   <header class="sticky top-0 z-30 bg-[#0b0f14]/95 backdrop-blur-md border-b border-[#1e293b] px-4 py-3">
     <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
-      <!-- FF=Cortex Logo & Title (Original Internal SVG Logo Preserved) -->
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-full bg-black border border-amber-500/40 flex items-center justify-center shadow-[0_0_16px_rgba(245,158,11,0.35)] shrink-0">
           <svg class="w-10 h-10" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
@@ -106,42 +104,30 @@
         </div>
       </div>
 
-      <!-- Simple Status & Quick Buttons -->
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Live Price Feed Pill -->
         <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#11161f] border border-emerald-500/40 text-xs font-mono">
           <span id="hl-ws-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span id="hl-ws-text" class="text-emerald-300 font-semibold">Connecting Live Feed...</span>
         </div>
 
-        <!-- Manual Account Balance Input + Quick Preset Cycle -->
         <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#11161f] border border-[#1e293b] focus-within:border-amber-400/70 text-xs font-mono text-slate-200 transition">
           <span class="text-slate-400">Account:</span>
           <span class="font-bold text-amber-300">$</span>
           <input id="equity-input" type="number" min="1" step="any" value="10000"
             onchange="setManualEquity(this.value, true)"
             onkeydown="if(event.key==='Enter'){this.blur();}"
-            title="원하는 계좌 잔액을 직접 입력하세요"
             class="w-20 bg-transparent font-bold text-amber-300 focus:outline-none text-right" />
-          <button onclick="cycleEquity()" title="빠른 프리셋 전환 ($10K / $25K / $50K / $100K)"
-            class="ml-1 px-1.5 py-0.5 rounded bg-[#0d1219] hover:bg-amber-500/20 text-[10px] text-slate-400 hover:text-amber-300 transition">
-            ↻
-          </button>
+          <button onclick="cycleEquity()" class="ml-1 px-1.5 py-0.5 rounded bg-[#0d1219] hover:bg-amber-500/20 text-[10px] text-slate-400 hover:text-amber-300 transition">↻</button>
         </div>
 
-        <!-- DCA Drawdown Limit & Position Calculator Modal Button -->
-        <button onclick="toggleDcaModal(true)" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 text-xs font-semibold text-amber-200 transition flex items-center gap-1.5 shadow-[0_0_14px_rgba(245,158,11,0.18)]">
-          <span>📊</span>
-          <span>DCA Drawdown Calc</span>
+        <button onclick="toggleDcaModal(true)" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 text-xs font-semibold text-amber-200 transition flex items-center gap-1.5">
+          <span>📊</span><span>DCA Drawdown Calc</span>
         </button>
 
-        <!-- TradingView Setup Modal -->
         <button onclick="toggleWebhookModal(true)" class="px-3 py-1.5 rounded-xl bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/60 text-xs font-semibold text-cyan-200 transition flex items-center gap-1.5">
-          <span id="header-tv-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>TradingView Webhook</span>
+          <span id="header-tv-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span><span>TradingView Webhook</span>
         </button>
 
-        <!-- Sound Chime -->
         <button onclick="toggleAudioChime()" class="px-3 py-1.5 rounded-xl bg-[#11161f] border border-[#1e293b] text-xs font-semibold text-slate-200 transition">
           <span id="chime-icon">🔔</span> <span id="chime-label">Sound On</span>
         </button>
@@ -149,13 +135,10 @@
     </div>
   </header>
 
-  <!-- MAIN CONTAINER -->
   <main class="max-w-[1440px] w-full mx-auto flex-1 flex flex-col gap-4 p-4">
-
-    <!-- STEP 1: EASY 1-CLICK CONTROLS BAR -->
+    <!-- STEP 1: CONTROLS -->
     <section class="card p-4 flex flex-col gap-3">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <!-- Choose Coin -->
         <div class="md:col-span-4">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">1. Pick Your Coin</div>
           <div class="grid grid-cols-4 gap-1.5">
@@ -166,7 +149,6 @@
           </div>
         </div>
 
-        <!-- Choose Trading Style -->
         <div class="md:col-span-5">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">2. Pick Trading Speed</div>
           <div class="grid grid-cols-4 gap-1.5">
@@ -177,7 +159,6 @@
           </div>
         </div>
 
-        <!-- Scan Button -->
         <div class="md:col-span-3 flex flex-col justify-end">
           <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">3. Refresh Setup</div>
           <button onclick="runFullAnalysis(true)" class="w-full py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-amber-500 via-orange-500 to-[#06b6d4] text-slate-950 hover:opacity-95 transition shadow-lg">
@@ -186,27 +167,39 @@
         </div>
       </div>
 
-      <!-- Optional 1-Click Market Cipher Signal Override -->
+      <!-- Manual Override + Fixed Strong Badge -->
       <div class="subcard px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-xs">
-          <span class="font-semibold text-slate-300">Saw a Market Cipher dot on your TradingView chart?</span>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-semibold text-slate-300">Market Cipher Signal:</span>
           <span id="active-mc-badge" class="px-2 py-0.5 rounded font-mono text-[11px] bg-[#0b0f14] text-slate-400 border border-[#1e293b]">Auto Oscillator Mode</span>
+          <span id="strong-short-fixed-badge" class="hidden px-2.5 py-0.5 rounded font-mono text-[11px] bg-rose-600/25 text-rose-200 border border-rose-500 font-extrabold">
+            🔥 STRONG SHORT ACTIVE
+          </span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="triggerManualMcDot('Green Dot (Bullish)', 'Long')" class="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-300 transition">
-            🟢 I See a Green Dot
-          </button>
-          <button onclick="triggerManualMcDot('Blood Diamond (Bearish)', 'Short')" class="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-xs font-semibold text-rose-300 transition">
-            ♦️ I See a Blood Diamond
-          </button>
-          <button onclick="clearMcOverride()" class="px-2.5 py-1 rounded-lg bg-[#0b0f14] border border-[#1e293b] text-xs text-slate-400 hover:text-white transition">
-            Reset
-          </button>
+          <button onclick="triggerManualMcDot('Green Dot (Bullish)', 'Long', false)" class="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-300 transition">🟢 I See a Green Dot</button>
+          <button onclick="triggerManualMcDot('Blood Diamond (Bearish)', 'Short', false)" class="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-xs font-semibold text-rose-300 transition">♦️ I See a Blood Diamond</button>
+          <button onclick="clearMcOverride()" class="px-2.5 py-1 rounded-lg bg-[#0b0f14] border border-[#1e293b] text-xs text-slate-400 hover:text-white transition">Reset</button>
+        </div>
+      </div>
+
+      <!-- Diamond 3 Slots (5m / 15m / 1h) + Recent 3 Logs -->
+      <div class="subcard px-3.5 py-2.5 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+          <span class="text-slate-300 font-semibold">Diamond Slots (5m / 15m / 1h)</span>
+          <div class="flex items-center gap-1.5">
+            <span id="dm-slot-5m" class="px-2 py-0.5 rounded bg-[#0b0f14] border border-[#1e293b] text-slate-400">5m: --</span>
+            <span id="dm-slot-15m" class="px-2 py-0.5 rounded bg-[#0b0f14] border border-[#1e293b] text-slate-400">15m: --</span>
+            <span id="dm-slot-1h" class="px-2 py-0.5 rounded bg-[#0b0f14] border border-[#1e293b] text-slate-400">1h: --</span>
+          </div>
+        </div>
+        <div id="tv-recent-3-list" class="flex flex-col gap-1 text-[11px] font-mono text-slate-400">
+          <div>최근 수신 신호 대기 중...</div>
         </div>
       </div>
     </section>
 
-    <!-- STEP 2: CLEAR TRADE PLAN SUMMARY CARD -->
+    <!-- STEP 2: PLAN SUMMARY -->
     <section class="card p-4 sm:p-5 flex flex-col gap-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#1e293b] pb-4">
         <div class="flex items-center gap-3">
@@ -224,9 +217,7 @@
         </div>
 
         <div class="flex items-center gap-4">
-          <button onclick="copyTradeSetupText()" class="px-3 py-2 rounded-xl bg-[#0d1219] hover:bg-[#161f2c] border border-[#1e293b] text-xs font-semibold text-slate-200 transition">
-            📋 Copy Numbers
-          </button>
+          <button onclick="copyTradeSetupText()" class="px-3 py-2 rounded-xl bg-[#0d1219] hover:bg-[#161f2c] border border-[#1e293b] text-xs font-semibold text-slate-200 transition">📋 Copy Numbers</button>
           <div class="text-right">
             <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Win Probability</div>
             <div id="plan-probability" class="text-3xl sm:text-4xl font-mono font-extrabold text-[#06b6d4] leading-none mt-0.5">--%</div>
@@ -234,32 +225,27 @@
         </div>
       </div>
 
-      <!-- 5 Simple Action Boxes: Direction, Entry, Stop Loss, Take Profit, Size -->
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
         <div class="subcard p-3.5">
           <div class="text-[11px] font-semibold uppercase text-slate-400">Action &amp; Chart</div>
           <div id="plan-direction" class="text-2xl font-mono font-extrabold text-emerald-400 mt-1">Long</div>
           <div id="plan-tf-sub" class="text-xs font-mono text-slate-400 mt-0.5">Best on 4h chart</div>
         </div>
-
         <div class="subcard p-3.5">
           <div class="text-[11px] font-semibold uppercase text-slate-400">Entry Price</div>
           <div id="plan-entry" class="text-xl sm:text-2xl font-mono font-extrabold text-white mt-1">--</div>
           <div id="plan-signal-label" class="text-xs text-cyan-300 mt-0.5">Bullish Wave</div>
         </div>
-
         <div class="subcard p-3.5 border-rose-500/35">
           <div class="text-[11px] font-semibold uppercase text-rose-400">Stop Loss (Exit)</div>
           <div id="plan-stop" class="text-xl sm:text-2xl font-mono font-extrabold text-rose-400 mt-1">--</div>
           <div id="plan-stop-sub" class="text-xs font-mono text-slate-400 mt-0.5">Max loss: $100</div>
         </div>
-
         <div class="subcard p-3.5 border-emerald-500/35">
           <div class="text-[11px] font-semibold uppercase text-emerald-400">Take Profit (TP1)</div>
           <div id="plan-tp1" class="text-xl sm:text-2xl font-mono font-extrabold text-emerald-400 mt-1">--</div>
           <div id="plan-tp2-sub" class="text-xs font-mono text-slate-400 mt-0.5">Runner TP2: --</div>
         </div>
-
         <div class="subcard p-3.5 col-span-2 sm:col-span-1">
           <div class="text-[11px] font-semibold uppercase text-slate-400">Suggested Size</div>
           <div id="plan-size" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300 mt-1">$--</div>
@@ -267,32 +253,28 @@
         </div>
       </div>
 
-      <!-- Plain-English Summary Why -->
       <div class="subcard px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="text-slate-200">
           <span class="font-bold text-[#06b6d4]">Why this setup:</span>
           <span id="plain-english-why">Scanning live Hyperliquid price momentum...</span>
         </div>
-        <span id="plan-confluence-pill" class="px-2.5 py-1 rounded-lg bg-[#0b0f14] border border-[#1e293b] font-mono text-[11px] text-cyan-300">
-          --/6 Timeframes Agree
-        </span>
+        <span id="plan-confluence-pill" class="px-2.5 py-1 rounded-lg bg-[#0b0f14] border border-[#1e293b] font-mono text-[11px] text-cyan-300">--/6 Timeframes Agree</span>
       </div>
     </section>
 
-    <!-- STEP 3: LIVE CHART + 5-MINUTE POSITION GUARD SIDE BY SIDE -->
+    <!-- STEP 3: CHART + GUARD -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <!-- Live Price & WaveTrend Chart (7 cols) -->
       <section class="lg:col-span-7 card p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <h3 class="text-xs font-bold uppercase tracking-wider text-white">Live Chart</h3>
             <div class="flex items-center gap-1" id="chart-tf-buttons">
-              <button onclick="selectChartTimeframe('1m')" data-ctf="1m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">1m</button>
-              <button onclick="selectChartTimeframe('3m')" data-ctf="3m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">3m</button>
-              <button onclick="selectChartTimeframe('5m')" data-ctf="5m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">5m</button>
-              <button onclick="selectChartTimeframe('15m')" data-ctf="15m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">15m</button>
-              <button onclick="selectChartTimeframe('1h')" data-ctf="1h" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">1h</button>
-              <button onclick="selectChartTimeframe('4h')" data-ctf="4h" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">4h</button>
+              <button onclick="selectChartTimeframe('1m')" data-ctf="1m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">1m</button>
+              <button onclick="selectChartTimeframe('3m')" data-ctf="3m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">3m</button>
+              <button onclick="selectChartTimeframe('5m')" data-ctf="5m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">5m</button>
+              <button onclick="selectChartTimeframe('15m')" data-ctf="15m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">15m</button>
+              <button onclick="selectChartTimeframe('1h')" data-ctf="1h" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">1h</button>
+              <button onclick="selectChartTimeframe('4h')" data-ctf="4h" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">4h</button>
             </div>
           </div>
           <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
@@ -302,13 +284,10 @@
         </div>
         <div id="chart-container" class="relative w-full h-[330px] rounded-xl bg-[#090d12] border border-[#1a2332] overflow-hidden">
           <canvas id="cipher-canvas" class="block w-full h-full"></canvas>
-          <div id="chart-crosshair-readout" class="pointer-events-none absolute top-2 left-2.5 px-2.5 py-1 rounded-lg bg-[#0b0f14]/85 border border-[#1e293b] text-[11px] font-mono text-slate-300">
-            Move cursor over chart to inspect candles
-          </div>
+          <div id="chart-crosshair-readout" class="pointer-events-none absolute top-2 left-2.5 px-2.5 py-1 rounded-lg bg-[#0b0f14]/85 border border-[#1e293b] text-[11px] font-mono text-slate-300">Move cursor over chart to inspect candles</div>
         </div>
       </section>
 
-      <!-- 5-Minute Active Trade Guard (5 cols) -->
       <section class="lg:col-span-5 card p-4 flex flex-col justify-between gap-3">
         <div class="flex flex-col gap-3">
           <div class="flex items-center justify-between border-b border-[#1e293b] pb-2.5">
@@ -318,8 +297,6 @@
             </div>
             <span id="sup-directive-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">HOLD</span>
           </div>
-
-          <!-- Optional Read-Only Hyperliquid Wallet Sync -->
           <div class="subcard p-3 flex flex-col gap-2">
             <div class="flex items-center justify-between text-[11px]">
               <span class="font-semibold text-slate-300">Track Your Real Hyperliquid Trade (Read-Only)</span>
@@ -327,32 +304,14 @@
             </div>
             <div class="flex gap-2">
               <input id="hl-wallet-input" type="text" placeholder="Paste your 0x... wallet address" class="flex-1 bg-[#0b0f14] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-[#06b6d4]" />
-              <button onclick="syncHyperliquidWallet()" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-300 shrink-0">
-                Sync
-              </button>
+              <button onclick="syncHyperliquidWallet()" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-300 shrink-0">Sync</button>
             </div>
           </div>
-
-          <!-- Active Position Stats -->
           <div class="grid grid-cols-3 gap-2 font-mono">
-            <div class="subcard p-2.5">
-              <div class="text-[10px] text-slate-400">Position</div>
-              <div id="sup-pos-title" class="text-xs font-bold text-rose-400 mt-0.5">BTC Short</div>
-              <div id="sup-pos-entry" class="text-[10px] text-slate-400 mt-0.5">@ --</div>
-            </div>
-            <div class="subcard p-2.5">
-              <div class="text-[10px] text-slate-400">Live Profit</div>
-              <div id="sup-pos-pnl" class="text-xs font-bold text-emerald-400 mt-0.5">+$0.00</div>
-              <div id="sup-pos-roe" class="text-[10px] text-slate-400 mt-0.5">0.00%</div>
-            </div>
-            <div class="subcard p-2.5 border-amber-500/40">
-              <div class="text-[10px] text-amber-300">Trailed Stop</div>
-              <div id="sup-trail-stop" class="text-xs font-bold text-amber-300 mt-0.5">--</div>
-              <div id="sup-stop-state" class="text-[10px] text-slate-400 mt-0.5">Protected</div>
-            </div>
+            <div class="subcard p-2.5"><div class="text-[10px] text-slate-400">Position</div><div id="sup-pos-title" class="text-xs font-bold text-rose-400 mt-0.5">BTC Short</div><div id="sup-pos-entry" class="text-[10px] text-slate-400 mt-0.5">@ --</div></div>
+            <div class="subcard p-2.5"><div class="text-[10px] text-slate-400">Live Profit</div><div id="sup-pos-pnl" class="text-xs font-bold text-emerald-400 mt-0.5">+$0.00</div><div id="sup-pos-roe" class="text-[10px] text-slate-400 mt-0.5">0.00%</div></div>
+            <div class="subcard p-2.5 border-amber-500/40"><div class="text-[10px] text-amber-300">Trailed Stop</div><div id="sup-trail-stop" class="text-xs font-bold text-amber-300 mt-0.5">--</div><div id="sup-stop-state" class="text-[10px] text-slate-400 mt-0.5">Protected</div></div>
           </div>
-
-          <!-- Bull vs Bear Pressure Meter -->
           <div class="subcard p-3 flex flex-col gap-1.5">
             <div class="flex justify-between text-[11px] font-mono">
               <span class="text-slate-400">Live Market Pressure</span>
@@ -362,30 +321,22 @@
               <div id="dbsi-bull-bar" class="h-full bg-emerald-400 transition-all duration-500" style="width: 50%"></div>
             </div>
           </div>
-
-          <!-- Latest AI Guard Advice -->
           <div class="subcard p-3">
             <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
               <span>AI GUARD ADVICE</span>
               <span id="sup-last-updated">--:-- PST</span>
             </div>
-            <p id="sup-latest-advice" class="text-xs text-slate-200 leading-relaxed">
-              Waiting for initial scan...
-            </p>
+            <p id="sup-latest-advice" class="text-xs text-slate-200 leading-relaxed">Waiting for initial scan...</p>
           </div>
         </div>
-
-        <!-- Countdown & Check Now Button -->
         <div class="flex items-center justify-between pt-2 border-t border-[#1e293b]">
           <span class="text-xs font-mono text-slate-400">Auto-check in <strong id="sup-countdown" class="text-[#06b6d4]">05:00</strong></span>
-          <button onclick="runSupervisionCycle(true)" class="px-3 py-1.5 rounded-lg bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/50 text-xs font-semibold text-[#06b6d4]">
-            Check Position Now
-          </button>
+          <button onclick="runSupervisionCycle(true)" class="px-3 py-1.5 rounded-lg bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/50 text-xs font-semibold text-[#06b6d4]">Check Position Now</button>
         </div>
       </section>
     </div>
 
-    <!-- STEP 4: PAST PROFIT RESULTS (1M TO 6M) -->
+    <!-- STEP 4: PAST RESULTS -->
     <section class="card p-4 sm:p-5 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -393,286 +344,124 @@
           <p class="text-xs text-slate-400">Simulated historical results on real Hyperliquid candles using 1% risk per trade</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="history-depth-btn" onclick="toggleHistoryDepth()" class="text-xs font-mono font-semibold text-cyan-300 bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/50 px-3 py-1.5 rounded-xl transition">
-            History: Extended (2x)
-          </button>
-          <span id="backtest-equity-note" class="text-xs font-mono text-amber-300 bg-[#0d1219] border border-[#1e293b] px-3 py-1.5 rounded-xl">
-            Account: $10,000 ($100 risk/trade)
-          </span>
+          <button id="history-depth-btn" onclick="toggleHistoryDepth()" class="text-xs font-mono font-semibold text-cyan-300 bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/50 px-3 py-1.5 rounded-xl transition">History: Extended (2x)</button>
+          <span id="backtest-equity-note" class="text-xs font-mono text-amber-300 bg-[#0d1219] border border-[#1e293b] px-3 py-1.5 rounded-xl">Account: $10,000 ($100 risk/trade)</span>
         </div>
       </div>
-
       <div id="backtest-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2.5"></div>
     </section>
-
   </main>
 
-  <!-- ======================================================================= -->
-  <!-- DCA DRAWDOWN LIMIT & POSITION CALCULATOR MODAL                          -->
-  <!-- ======================================================================= -->
+  <!-- DCA MODAL -->
   <div id="dca-calc-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2 sm:p-4">
     <div class="card w-full max-w-[1380px] max-h-[94vh] flex flex-col overflow-hidden shadow-2xl border-cyan-500/30">
-      
-      <!-- Modal Header -->
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#1e293b] bg-[#0d1219]">
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-base">📊</div>
           <div>
-            <div class="flex items-center gap-2">
-              <h3 class="text-sm sm:text-base font-extrabold text-white">DCA Drawdown Limit &amp; Position Calculator</h3>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">PROP FIRM &amp; PERP</span>
-            </div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">DCA Drawdown Limit &amp; Position Calculator</h3>
             <p class="text-[11px] text-slate-400">분할 매수(DCA) 진입가·비중 및 왕복 수수료 반영 실제 드로다운 한도(청산가) 시뮬레이션</p>
           </div>
         </div>
-
         <div class="flex flex-wrap items-center gap-2">
-          <!-- Market Mode Switcher -->
           <div class="flex rounded-xl bg-[#0b0f14] p-1 border border-[#1e293b]">
-            <button id="dca-mode-crypto-btn" onclick="dcaSetMarketMode('CRYPTO')" class="px-3 py-1 rounded-lg text-xs font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]/50 transition">
-              크립토 퍼프 (Perp)
-            </button>
-            <button id="dca-mode-futures-btn" onclick="dcaSetMarketMode('FUTURES')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
-              CME 지수 선물
-            </button>
+            <button id="dca-mode-crypto-btn" onclick="dcaSetMarketMode('CRYPTO')" class="px-3 py-1 rounded-lg text-xs font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]/50">크립토 퍼프 (Perp)</button>
+            <button id="dca-mode-futures-btn" onclick="dcaSetMarketMode('FUTURES')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400">CME 지수 선물</button>
           </div>
-
-          <!-- Sync with FF=Cortex Live Data -->
-          <button onclick="dcaSyncFromCortex(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-xs font-semibold text-emerald-300 transition">
-            ⚡ Sync Live Price &amp; Account
-          </button>
-
-          <!-- Close Button -->
-          <button onclick="toggleDcaModal(false)" class="px-3 py-1.5 rounded-xl bg-[#11161f] hover:bg-rose-500/20 border border-[#1e293b] hover:border-rose-500/50 text-xs font-mono font-bold text-slate-300 hover:text-rose-300 transition">
-            ✕ Close
-          </button>
+          <button onclick="dcaSyncFromCortex(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/50 text-xs font-semibold text-emerald-300">⚡ Sync Live Price &amp; Account</button>
+          <button onclick="toggleDcaModal(false)" class="px-3 py-1.5 rounded-xl bg-[#11161f] border border-[#1e293b] text-xs font-mono font-bold text-slate-300">✕ Close</button>
         </div>
       </div>
-
-      <!-- Modal Scrollable Body -->
       <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 bg-[#0b0f14]">
-        
-        <!-- LEFT PANEL: ACCOUNT, DIRECTION, LEVERAGE/CONTRACT, FEE (4 COLS) -->
-        <div class="lg:col-span-4 flex flex-col gap-3">
-          <div class="card p-4 flex flex-col gap-3.5">
-            <div class="flex items-center justify-between border-b border-[#1e293b] pb-2">
-              <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">계좌 &amp; 리스크 설정</span>
-              <span id="dca-sync-badge" class="text-[11px] font-mono text-slate-400">BTC 연동됨</span>
-            </div>
-
-            <!-- Account Balance & Max DD -->
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-400 mb-1">계좌 총액 ($)</label>
-                <input id="dca-balance" type="number" step="any" value="10000" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl px-3 py-2 text-sm font-mono font-bold text-white focus:outline-none" />
-              </div>
-              <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label class="text-[11px] font-semibold text-slate-400">최대 드로다운</label>
-                  <div class="flex rounded bg-[#0d1219] border border-[#1e293b] text-[10px] font-mono overflow-hidden">
-                    <button id="dca-dd-type-usd" onclick="dcaSetDdType('USD')" class="px-1.5 py-0.5 bg-[#06b6d4] text-slate-950 font-bold">$</button>
-                    <button id="dca-dd-type-pct" onclick="dcaSetDdType('PCT')" class="px-1.5 py-0.5 text-slate-400">%</button>
-                  </div>
-                </div>
-                <input id="dca-max-dd" type="number" step="any" value="2000" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-rose-400 rounded-xl px-3 py-2 text-sm font-mono font-bold text-rose-300 focus:outline-none" />
-              </div>
-            </div>
-
-            <!-- Current Price & Direction -->
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-400 mb-1">현재 기준 가격</label>
-                <input id="dca-current-price" type="number" step="any" value="95000" oninput="dcaOnCurrentPriceChange()" class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl px-3 py-2 text-sm font-mono font-bold text-white focus:outline-none" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-400 mb-1">포지션 방향</label>
-                <div class="grid grid-cols-2 gap-1.5 h-[38px]">
-                  <button id="dca-dir-long" onclick="dcaSetDirection('LONG')" class="rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500 transition">롱 (Long ▲)</button>
-                  <button id="dca-dir-short" onclick="dcaSetDirection('SHORT')" class="rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition">숏 (Short ▼)</button>
+        <div class="lg:col-span-4 card p-4 flex flex-col gap-3.5">
+          <div class="flex items-center justify-between border-b border-[#1e293b] pb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">계좌 &amp; 리스크 설정</span>
+            <span id="dca-sync-badge" class="text-[11px] font-mono text-slate-400">BTC 연동됨</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">계좌 총액 ($)</label><input id="dca-balance" type="number" step="any" value="10000" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-2 text-sm font-mono font-bold text-white" /></div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-semibold text-slate-400">최대 드로다운</label>
+                <div class="flex rounded bg-[#0d1219] border border-[#1e293b] text-[10px] font-mono overflow-hidden">
+                  <button id="dca-dd-type-usd" onclick="dcaSetDdType('USD')" class="px-1.5 py-0.5 bg-[#06b6d4] text-slate-950 font-bold">$</button>
+                  <button id="dca-dd-type-pct" onclick="dcaSetDdType('PCT')" class="px-1.5 py-0.5 text-slate-400">%</button>
                 </div>
               </div>
+              <input id="dca-max-dd" type="number" step="any" value="2000" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-2 text-sm font-mono font-bold text-rose-300" />
             </div>
-
-            <!-- CRYPTO SPECIFIC: LEVERAGE -->
-            <div id="dca-crypto-controls" class="flex flex-col gap-2">
-              <div class="flex items-center justify-between">
-                <label class="text-[11px] font-semibold text-slate-400">레버리지 배수 (Leverage)</label>
-                <div class="flex gap-1">
-                  <button onclick="dcaSetLeverage(1)" class="px-2 py-0.5 rounded bg-[#0d1219] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-slate-300">1x</button>
-                  <button onclick="dcaSetLeverage(3)" class="px-2 py-0.5 rounded bg-[#0d1219] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-slate-300">3x</button>
-                  <button onclick="dcaSetLeverage(5)" class="px-2 py-0.5 rounded bg-[#0d1219] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-slate-300">5x</button>
-                  <button onclick="dcaSetLeverage(10)" class="px-2 py-0.5 rounded bg-[#0d1219] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-slate-300">10x</button>
-                </div>
-              </div>
-              <input id="dca-leverage" type="number" min="1" max="125" step="1" value="5" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300 focus:outline-none" />
-            </div>
-
-            <!-- CME FUTURES SPECIFIC: CONTRACT SPEC -->
-            <div id="dca-futures-controls" class="hidden flex-col gap-2">
-              <label class="text-[11px] font-semibold text-slate-400">CME 선물 종목 (포인트 가치)</label>
-              <div class="grid grid-cols-4 gap-1.5">
-                <button onclick="dcaSetFuturesSymbol('MNQ', 2, 1.20)" data-fut="MNQ" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]">MNQ<br><span class="text-[10px] font-normal">$2/pt</span></button>
-                <button onclick="dcaSetFuturesSymbol('NQ', 20, 4.50)" data-fut="NQ" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">NQ<br><span class="text-[10px] font-normal">$20/pt</span></button>
-                <button onclick="dcaSetFuturesSymbol('MES', 5, 1.20)" data-fut="MES" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">MES<br><span class="text-[10px] font-normal">$5/pt</span></button>
-                <button onclick="dcaSetFuturesSymbol('ES', 50, 4.50)" data-fut="ES" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">ES<br><span class="text-[10px] font-normal">$50/pt</span></button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">현재 기준 가격</label><input id="dca-current-price" type="number" step="any" value="95000" oninput="dcaOnCurrentPriceChange()" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-2 text-sm font-mono font-bold text-white" /></div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-400 mb-1">포지션 방향</label>
+              <div class="grid grid-cols-2 gap-1.5 h-[38px]">
+                <button id="dca-dir-long" onclick="dcaSetDirection('LONG')" class="rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500">롱</button>
+                <button id="dca-dir-short" onclick="dcaSetDirection('SHORT')" class="rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">숏</button>
               </div>
             </div>
-
-            <!-- FEE SETTINGS (CRYPTO % OR FUTURES $) -->
-            <div class="subcard p-3 flex flex-col gap-2">
-              <div class="flex items-center justify-between">
-                <span id="dca-fee-title" class="text-[11px] font-semibold text-slate-300">왕복 수수료율 (Round-trip Fee %)</span>
-                <span class="text-[10px] font-mono text-slate-400">진입+청산 합산</span>
-              </div>
-              <div id="dca-crypto-fee-presets" class="grid grid-cols-3 gap-1.5">
-                <button onclick="dcaSetFeeVal(0.10)" class="py-1 rounded-lg bg-[#0b0f14] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-cyan-300">표준 (0.10%)</button>
-                <button onclick="dcaSetFeeVal(0.04)" class="py-1 rounded-lg bg-[#0b0f14] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-slate-300">Maker (0.04%)</button>
-                <button onclick="dcaSetFeeVal(0)" class="py-1 rounded-lg bg-[#0b0f14] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-slate-400">제외 (0%)</button>
-              </div>
-              <div id="dca-futures-fee-presets" class="hidden grid-cols-3 gap-1.5">
-                <button onclick="dcaSetFeeVal(1.20)" class="py-1 rounded-lg bg-[#0b0f14] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-cyan-300">MNQ/MES ($1.2)</button>
-                <button onclick="dcaSetFeeVal(4.50)" class="py-1 rounded-lg bg-[#0b0f14] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-slate-300">NQ/ES ($4.5)</button>
-                <button onclick="dcaSetFeeVal(0)" class="py-1 rounded-lg bg-[#0b0f14] hover:bg-[#1e293b] border border-[#1e293b] text-[11px] font-mono text-slate-400">제외 ($0)</button>
-              </div>
-              <div class="relative">
-                <input id="dca-fee-input" type="number" step="any" min="0" value="0.10" oninput="dcaRecalc()" class="w-full bg-[#0b0f14] border border-[#1e293b] focus:border-[#06b6d4] rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-white focus:outline-none" />
-                <span id="dca-fee-unit" class="absolute right-3 top-1.5 text-xs font-mono text-slate-400">%</span>
-              </div>
+          </div>
+          <div id="dca-crypto-controls" class="flex flex-col gap-2">
+            <label class="text-[11px] font-semibold text-slate-400">레버리지 배수</label>
+            <input id="dca-leverage" type="number" min="1" max="125" step="1" value="5" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300" />
+          </div>
+          <div id="dca-futures-controls" class="hidden flex-col gap-2">
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="dcaSetFuturesSymbol('MNQ', 2, 1.20)" data-fut="MNQ" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]">MNQ</button>
+              <button onclick="dcaSetFuturesSymbol('NQ', 20, 4.50)" data-fut="NQ" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">NQ</button>
+              <button onclick="dcaSetFuturesSymbol('MES', 5, 1.20)" data-fut="MES" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">MES</button>
+              <button onclick="dcaSetFuturesSymbol('ES', 50, 4.50)" data-fut="ES" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">ES</button>
             </div>
-
-            <!-- Interval Quick Apply -->
-            <div class="flex items-center gap-2 pt-1">
-              <div class="flex-1">
-                <label id="dca-interval-label" class="block text-[11px] font-semibold text-slate-400 mb-1">일괄 진입 간격 (%)</label>
-                <input id="dca-base-interval" type="number" step="any" value="1.5" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-1.5 text-xs font-mono text-white" />
-              </div>
-              <button onclick="dcaApplyUniformInterval()" class="mt-5 px-3 py-1.5 rounded-xl bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/50 text-xs font-semibold text-cyan-200 shrink-0">
-                간격 일괄 적용
-              </button>
+          </div>
+          <div class="subcard p-3 flex flex-col gap-2">
+            <span id="dca-fee-title" class="text-[11px] font-semibold text-slate-300">왕복 수수료율 (%)</span>
+            <div class="relative">
+              <input id="dca-fee-input" type="number" step="any" min="0" value="0.10" oninput="dcaRecalc()" class="w-full bg-[#0b0f14] border border-[#1e293b] rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-white" />
+              <span id="dca-fee-unit" class="absolute right-3 top-1.5 text-xs font-mono text-slate-400">%</span>
             </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="flex-1">
+              <label id="dca-interval-label" class="block text-[11px] font-semibold text-slate-400 mb-1">일괄 진입 간격 (%)</label>
+              <input id="dca-base-interval" type="number" step="any" value="1.5" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-1.5 text-xs font-mono text-white" />
+            </div>
+            <button onclick="dcaApplyUniformInterval()" class="mt-5 px-3 py-1.5 rounded-xl bg-[#06b6d4]/15 border border-[#06b6d4]/50 text-xs font-semibold text-cyan-200">간격 적용</button>
           </div>
         </div>
-
-        <!-- RIGHT PANEL: PRESETS, VISUAL MAP, ENTRY TABLE (8 COLS) -->
         <div class="lg:col-span-8 flex flex-col gap-3">
-          
-          <!-- Early Breach Alert Banner -->
-          <div id="dca-breach-banner" class="hidden px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/60 text-xs text-rose-200 flex items-center justify-between gap-2">
-            <div>
-              <strong class="text-rose-400 font-bold">⚠️ 조기 드로다운 한도 초과 경고:</strong>
-              <span id="dca-breach-text">마지막 회차에 도달하기 전에 계좌 한도에 먼저 닿습니다!</span>
-            </div>
+          <div id="dca-breach-banner" class="hidden px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/60 text-xs text-rose-200">
+            <strong class="text-rose-400">⚠️ 조기 드로다운 한도 초과:</strong> <span id="dca-breach-text"></span>
           </div>
-
-          <!-- Recommended Strategy Presets -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button onclick="dcaApplyPreset('EQUAL')" class="subcard hover:border-[#06b6d4]/60 p-2.5 text-left transition">
-              <div class="text-xs font-bold text-white">균등 분할 (1:1:1:1)</div>
-              <div class="text-[11px] font-mono text-cyan-300 mt-0.5">4회 • 안정적 평단 관리</div>
-            </button>
-            <button onclick="dcaApplyPreset('MARTINGALE')" class="subcard hover:border-[#06b6d4]/60 p-2.5 text-left transition">
-              <div class="text-xs font-bold text-white">점진적 물타기 (1:2:3:4)</div>
-              <div class="text-[11px] font-mono text-amber-300 mt-0.5">4회 • 반등 탈출 극대화</div>
-            </button>
-            <button onclick="dcaApplyPreset('CONSERVATIVE')" class="subcard hover:border-[#06b6d4]/60 p-2.5 text-left transition">
-              <div class="text-xs font-bold text-white">보수적 탐색형 (2-2-4-6)</div>
-              <div class="text-[11px] font-mono text-emerald-300 mt-0.5">4회 • 프롭 평가 통과용</div>
-            </button>
-            <button onclick="dcaApplyPreset('WIDE')" class="subcard hover:border-[#06b6d4]/60 p-2.5 text-left transition">
-              <div class="text-xs font-bold text-white">급락 방어 와이드</div>
-              <div class="text-[11px] font-mono text-purple-300 mt-0.5">4회 • 큰 변동성 대비</div>
-            </button>
-          </div>
-
-          <!-- Visual Price & Drawdown Limit Location Map -->
           <div class="card p-4 flex flex-col gap-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-bold text-white">가격 구간 &amp; 드로다운 한도(청산가) 위치 맵</span>
-              <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono">
-                <span class="text-emerald-400">● 현재가</span>
-                <span class="text-sky-400">● DCA 진입가</span>
-                <span class="text-amber-400">● 최종 평단가</span>
-                <span class="text-rose-400 font-bold">● 드로다운 한도(청산가)</span>
-              </div>
-            </div>
-
             <div class="relative h-14 flex items-center px-4 select-none">
               <div class="w-full h-2 rounded-full bg-gradient-to-r from-rose-500/40 via-amber-500/30 to-emerald-500/40 relative" id="dca-map-track">
                 <div id="dca-map-markers" class="inset-0"></div>
               </div>
             </div>
-
-            <!-- Summary Metrics Strip -->
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-xs pt-1 border-t border-[#1e293b]">
-              <div class="subcard px-3 py-2">
-                <div class="text-[10px] text-slate-400">최종 평균 단가</div>
-                <div id="dca-sum-avg" class="font-bold text-amber-300 mt-0.5">--</div>
-              </div>
-              <div class="subcard px-3 py-2 border-rose-500/40">
-                <div class="text-[10px] text-rose-300">드로다운 한도 가격</div>
-                <div id="dca-sum-liq" class="font-bold text-rose-400 mt-0.5">--</div>
-              </div>
-              <div class="subcard px-3 py-2">
-                <div class="text-[10px] text-slate-400">총 포지션 / 수량</div>
-                <div id="dca-sum-size" class="font-bold text-white mt-0.5">--</div>
-              </div>
-              <div class="subcard px-3 py-2">
-                <div class="text-[10px] text-slate-400">예상 왕복 수수료</div>
-                <div id="dca-sum-fee" class="font-bold text-slate-200 mt-0.5">$0.00</div>
-              </div>
-              <div class="subcard px-3 py-2 col-span-2 sm:col-span-1">
-                <div class="text-[10px] text-slate-400">마지막 진입 후 버퍼</div>
-                <div id="dca-sum-buffer" class="font-bold text-emerald-400 mt-0.5">--</div>
-              </div>
+              <div class="subcard px-3 py-2"><div class="text-[10px] text-slate-400">최종 평단가</div><div id="dca-sum-avg" class="font-bold text-amber-300 mt-0.5">--</div></div>
+              <div class="subcard px-3 py-2 border-rose-500/40"><div class="text-[10px] text-rose-300">드로다운 한도</div><div id="dca-sum-liq" class="font-bold text-rose-400 mt-0.5">--</div></div>
+              <div class="subcard px-3 py-2"><div class="text-[10px] text-slate-400">총 규모</div><div id="dca-sum-size" class="font-bold text-white mt-0.5">--</div></div>
+              <div class="subcard px-3 py-2"><div class="text-[10px] text-slate-400">왕복 수수료</div><div id="dca-sum-fee" class="font-bold text-slate-200 mt-0.5">$0.00</div></div>
+              <div class="subcard px-3 py-2"><div class="text-[10px] text-slate-400">남은 버퍼</div><div id="dca-sum-buffer" class="font-bold text-emerald-400 mt-0.5">--</div></div>
             </div>
           </div>
-
-          <!-- Entries Table -->
-          <div class="card p-4 flex flex-col gap-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold text-white">분할 진입(DCA) 상세 시뮬레이션</span>
-                <span class="text-[11px] text-slate-400">(진입 가격 직접 수정 시 📌 고정)</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <!-- Crypto Sizing Mode Buttons -->
-                <div id="dca-size-mode-group" class="flex rounded-lg bg-[#0d1219] p-0.5 border border-[#1e293b] text-[11px] font-mono">
-                  <button onclick="dcaSetSizeMode('PCT')" data-sm="PCT" class="dca-sm-btn px-2 py-1 rounded bg-[#06b6d4] text-slate-950 font-bold">계좌 %</button>
-                  <button onclick="dcaSetSizeMode('MARGIN')" data-sm="MARGIN" class="dca-sm-btn px-2 py-1 rounded text-slate-400">마진 $</button>
-                  <button onclick="dcaSetSizeMode('NOTIONAL')" data-sm="NOTIONAL" class="dca-sm-btn px-2 py-1 rounded text-slate-400">포지션 $</button>
-                </div>
-                <button onclick="dcaAddRow()" class="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-300 transition">
-                  + 회차 추가
-                </button>
-              </div>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse font-mono text-xs">
-                <thead>
-                  <tr class="border-b border-[#1e293b] text-[11px] text-slate-400">
-                    <th class="py-2 px-2">회차</th>
-                    <th class="py-2 px-2">진입 가격 ($) <span class="text-cyan-400">(직접입력)</span></th>
-                    <th id="dca-th-gap" class="py-2 px-2">현재가 대비 (%)</th>
-                    <th id="dca-th-alloc" class="py-2 px-2">투입 비중 (%)</th>
-                    <th class="py-2 px-2">규모 / 수량</th>
-                    <th class="py-2 px-2">누적 평단가</th>
-                    <th class="py-2 px-2">도달 시 손익</th>
-                    <th class="py-2 px-2">남은 DD 버퍼</th>
-                    <th class="py-2 px-2 text-right">상태 / 삭제</th>
-                  </tr>
-                </thead>
-                <tbody id="dca-table-body" class="divide-y divide-[#1a2332]"></tbody>
-              </table>
-            </div>
+          <div class="card p-4 overflow-x-auto">
+            <table class="w-full text-left border-collapse font-mono text-xs">
+              <thead>
+                <tr class="border-b border-[#1e293b] text-[11px] text-slate-400">
+                  <th class="py-2 px-2">회차</th><th class="py-2 px-2">진입가</th><th id="dca-th-gap" class="py-2 px-2">간격(%)</th><th id="dca-th-alloc" class="py-2 px-2">비중(%)</th><th class="py-2 px-2">규모</th><th class="py-2 px-2">누적 평단</th><th class="py-2 px-2">손익</th><th class="py-2 px-2">버퍼</th><th class="py-2 px-2 text-right">상태</th>
+                </tr>
+              </thead>
+              <tbody id="dca-table-body" class="divide-y divide-[#1a2332]"></tbody>
+            </table>
           </div>
-
         </div>
       </div>
     </div>
   </div>
 
-  <!-- TRADINGVIEW CLOUD & LOCAL WEBHOOK CONNECT MODAL -->
+  <!-- WEBHOOK MODAL -->
   <div id="webhook-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
     <div class="card max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-4 shadow-2xl border-cyan-500/40">
       <div class="flex items-center justify-between border-b border-[#1e293b] pb-3">
@@ -681,79 +470,38 @@
             <h3 class="text-base font-bold text-white">TradingView Webhook Live Receiver</h3>
             <span id="tv-conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">LISTENING</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">TradingView 알람(Market Cipher 그린닷 / 블러드 다이아몬드 등)을 실시간으로 수신해 플랜에 자동 반영합니다.</p>
+          <p class="text-xs text-slate-400 mt-0.5">TradingView 알람을 실시간 수신하고 5m/15m/1h 다이아몬드 및 최근 3개 로그를 표시합니다.</p>
         </div>
         <button onclick="toggleWebhookModal(false)" class="px-2.5 py-1 rounded-lg bg-[#0d1219] text-slate-400 hover:text-white text-xs font-mono">✕</button>
       </div>
-
-      <!-- Webhook Endpoint Input & Controls -->
       <div class="subcard p-3.5 flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
-          <label class="text-xs font-semibold text-cyan-300">1. Webhook Endpoint URL (Cloudflare Worker 또는 Local Bridge)</label>
+          <label class="text-xs font-semibold text-cyan-300">1. Webhook Endpoint URL</label>
           <button onclick="resetDefaultCloudUrl()" class="text-[11px] font-mono text-slate-400 hover:text-cyan-300 underline">기본 Cloudflare 주소 복원</button>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="tv-webhook-url-input" type="text" value="https://tv-webhook.korpride.workers.dev/" placeholder="https://tv-webhook.korpride.workers.dev/" class="flex-1 bg-[#0b0f14] border border-[#1e293b] focus:border-[#06b6d4] rounded-lg px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none" />
-          <button id="toggle-polling-btn" onclick="toggleBridgePolling()" class="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500 text-xs font-bold text-emerald-300 shrink-0 transition">
-            Auto-Listen Active
-          </button>
+          <input id="tv-webhook-url-input" type="text" value="https://tv-webhook.korpride.workers.dev/" class="flex-1 bg-[#0b0f14] border border-[#1e293b] rounded-lg px-3 py-2 text-xs font-mono text-white" />
+          <button id="toggle-polling-btn" onclick="toggleBridgePolling()" class="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500 text-xs font-bold text-emerald-300 shrink-0">Auto-Listen Active</button>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
           <span id="tv-last-received-text" class="text-slate-400">수신 대기 중...</span>
-          <button onclick="testWebhookSignal()" class="px-2.5 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold">
-            ⚡ Test Green Dot Signal
-          </button>
+          <button onclick="testWebhookSignal()" class="px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold">⚡ Test Green Dot Signal</button>
         </div>
       </div>
-
-      <!-- TradingView Alert Message JSON -->
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-300">2. TradingView 알람 설정 → <span class="text-cyan-300">Message</span> 칸에 붙여넣기:</span>
-          <button onclick="copyElementText('tv-json-template', 'TradingView JSON 메시지가 복사되었습니다!')" class="px-2.5 py-1 rounded bg-[#06b6d4]/20 text-[#06b6d4] text-xs font-semibold">Copy JSON</button>
+          <span class="text-xs font-semibold text-slate-300">2. TradingView 알람 Message JSON:</span>
+          <button onclick="copyElementText('tv-json-template', 'JSON 복사 완료!')" class="px-2.5 py-1 rounded bg-[#06b6d4]/20 text-[#06b6d4] text-xs font-semibold">Copy JSON</button>
         </div>
         <pre id="tv-json-template" class="subcard p-3 text-xs font-mono text-cyan-200 overflow-x-auto">{
   "ticker": "{{ticker}}",
   "interval": "{{interval}}",
   "close": {{close}},
   "time": "{{time}}",
-  "signal": "MC Green Dot (TradingView)",
-  "side": "Long"
+  "signal": "MC Blood Diamond",
+  "side": "Short"
 }</pre>
-        <p class="text-[11px] text-slate-400">
-          * 숏(Blood Diamond) 알람용으로는 <code class="text-rose-300">"signal": "MC Blood Diamond (TradingView)"</code>, <code class="text-rose-300">"side": "Short"</code>로 바꾸시면 됩니다. TradingView <span class="text-slate-200">Notifications</span> 탭에서 <span class="text-cyan-300">Webhook URL</span>에 <code class="text-cyan-300">https://tv-webhook.korpride.workers.dev/</code> 를 체크해 넣어주세요.
-        </p>
       </div>
-
-      <!-- Optional Local Python Script -->
-      <details class="subcard p-3">
-        <summary class="text-xs font-semibold text-slate-300 cursor-pointer select-none">
-          (선택) PC 로컬 Python 브릿지 스크립트 보기 (<code class="text-amber-300">tv_mc_bridge.py</code>)
-        </summary>
-        <div class="mt-2.5 flex flex-col gap-1.5">
-          <div class="flex justify-end">
-            <button onclick="copyElementText('tv-python-script', 'Python 스크립트가 복사되었습니다!')" class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 text-xs font-semibold">Copy Python</button>
-          </div>
-          <pre id="tv-python-script" class="bg-[#0b0f14] border border-[#1e293b] rounded-lg p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-40">from http.server import BaseHTTPRequestHandler, HTTPServer
-import json
-LATEST = {}
-class H(BaseHTTPRequestHandler):
-    def _c(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
-    def do_OPTIONS(self): self.send_response(200); self._c(); self.end_headers()
-    def do_POST(self):
-        global LATEST
-        LATEST = json.loads(self.rfile.read(int(self.headers.get("Content-Length",0))))
-        self.send_response(200); self._c(); self.end_headers(); self.wfile.write(b'{"ok":true}')
-    def do_GET(self):
-        self.send_response(200); self._c()
-        self.send_header("Content-Type", "application/json"); self.end_headers()
-        self.wfile.write(json.dumps(LATEST).encode())
-HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
-        </div>
-      </details>
     </div>
   </div>
 
@@ -764,107 +512,51 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       SOL: { symbol: 'SOLUSDT', coin: 'SOL', decimals: 2, fallbackPrice: 214.80 },
       XRP: { symbol: 'XRPUSDT', coin: 'XRP', decimals: 4, fallbackPrice: 2.4250 }
     };
-
     const ALL_TIMEFRAMES = ['1m', '3m', '5m', '15m', '1h', '4h'];
-    const TF_MS = {
-      '1m': 60 * 1000,
-      '3m': 3 * 60 * 1000,
-      '5m': 5 * 60 * 1000,
-      '15m': 15 * 60 * 1000,
-      '1h': 60 * 60 * 1000,
-      '4h': 4 * 60 * 60 * 1000
-    };
-
-    const STYLE_TFS = {
-      SCALP: ['1m', '3m', '5m', '15m'],
-      INTRA: ['15m', '1h', '4h'],
-      SWING: ['1h', '4h'],
-      ALL: ['1m', '3m', '5m', '15m', '1h', '4h']
-    };
-
+    const TF_MS = { '1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '1h': 3600000, '4h': 14400000 };
+    const STYLE_TFS = { SCALP: ['1m', '3m', '5m', '15m'], INTRA: ['15m', '1h', '4h'], SWING: ['1h', '4h'], ALL: ['1m', '3m', '5m', '15m', '1h', '4h'] };
     const EQUITY_STEPS = [10000, 25000, 50000, 100000];
     const EQUITY_STORAGE_KEY = 'ff_cortex_manual_equity';
+    const DEFAULT_CLOUD_WEBHOOK = 'https://tv-webhook.korpride.workers.dev/';
+    const TV_STORAGE_KEY = 'ff_cortex_tv_webhook_url';
+    const TV_AUTO_KEY = 'ff_cortex_tv_webhook_auto';
 
     const state = {
-      asset: 'BTC',
-      style: 'ALL',
-      chartTfOverride: null,
-      extendedHistory: true,
-      equityIndex: 0,
-      equity: 10000,
-      livePrice: 0,
-      change24h: 0,
-      candlesByTf: {},
-      analysesByTf: {},
-      activePlan: null,
-      mcOverride: null,
-      isPollingBridge: false,
-      bridgeTimer: null,
-      ws: null,
-      wsPingTimer: null,
-      chimeEnabled: true,
-      supSecondsLeft: 300,
-      walletAddress: '',
-      walletTimer: null,
-      activePosition: {
-        source: 'DEMO',
-        coin: 'BTC',
-        side: 'Short',
-        entry: 0,
-        size: 0.15,
-        leverage: 5,
-        trailStop: 0
-      },
-      hoverIndex: -1
+      asset: 'BTC', style: 'ALL', chartTfOverride: null, extendedHistory: true,
+      equityIndex: 0, equity: 10000, livePrice: 0, change24h: 0,
+      candlesByTf: {}, analysesByTf: {}, activePlan: null,
+      mcOverride: null, isPollingBridge: false, bridgeTimer: null,
+      ws: null, wsPingTimer: null, chimeEnabled: true, supSecondsLeft: 300,
+      walletAddress: '', walletTimer: null,
+      activePosition: { source: 'DEMO', coin: 'BTC', side: 'Short', entry: 0, size: 0.15, leverage: 5, trailStop: 0 },
+      hoverIndex: -1, _lastTvKey: ''
     };
 
-    // =========================================================================
-    // HELPERS
-    // =========================================================================
     function formatPrice(val, decimals = ASSET_CONFIG[state.asset].decimals) {
       if (!val || isNaN(val)) return '--';
-      return '$' + Number(val).toLocaleString('en-US', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals
-      });
+      return '$' + Number(val).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     }
-
     function formatSignedDollar(val) {
-      const sign = val >= 0 ? '+' : '-';
-      return sign + '$' + Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return (val >= 0 ? '+' : '-') + '$' + Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
-
     function showToast(msg) {
       const banner = document.getElementById('toast-banner');
       document.getElementById('toast-message').textContent = msg;
-      banner.classList.remove('hidden');
-      banner.classList.add('flex');
+      banner.classList.remove('hidden'); banner.classList.add('flex');
       clearTimeout(banner._t);
-      banner._t = setTimeout(() => {
-        banner.classList.add('hidden');
-        banner.classList.remove('flex');
-      }, 3000);
+      banner._t = setTimeout(() => { banner.classList.add('hidden'); banner.classList.remove('flex'); }, 3000);
     }
-
     function copyTextToClipboard(text, msg) {
       const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(msg || 'Copied!');
-      } catch (e) {}
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast(msg || 'Copied!'); } catch (e) {}
       document.body.removeChild(ta);
     }
-
     function copyElementText(id, msg) {
       const el = document.getElementById(id);
       if (el) copyTextToClipboard(el.textContent, msg);
     }
-
     function playChime(urgent = false) {
       if (!state.chimeEnabled) return;
       try {
@@ -872,165 +564,94 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         const ctx = new AudioCtx();
         const notes = urgent ? [587.33, 440, 349.23] : [523.25, 659.25, 783.99];
         notes.forEach((f, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.11);
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.11);
           gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.11);
           gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.11 + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.11 + 0.25);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.11);
-          osc.stop(ctx.currentTime + i * 0.11 + 0.28);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.11); osc.stop(ctx.currentTime + i * 0.11 + 0.28);
         });
       } catch (e) {}
     }
-
     function toggleAudioChime() {
       state.chimeEnabled = !state.chimeEnabled;
       document.getElementById('chime-icon').textContent = state.chimeEnabled ? '🔔' : '🔕';
       document.getElementById('chime-label').textContent = state.chimeEnabled ? 'Sound On' : 'Muted';
       if (state.chimeEnabled) playChime(false);
     }
-
     function toggleWebhookModal(show) {
       const m = document.getElementById('webhook-modal');
-      m.classList.toggle('hidden', !show);
-      m.classList.toggle('flex', show);
+      m.classList.toggle('hidden', !show); m.classList.toggle('flex', show);
     }
 
-    // =========================================================================
-    // HYPERLIQUID LIVE CANDLES + WEBSOCKET
-    // =========================================================================
     async function fetchHyperliquidChunk(coin, interval, startTime, endTime) {
       const res = await fetch('https://api.hyperliquid.xyz/info', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'candleSnapshot',
-          req: { coin, interval, startTime, endTime }
-        })
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'candleSnapshot', req: { coin, interval, startTime, endTime } })
       });
       const raw = await res.json();
       if (!Array.isArray(raw)) return [];
-      return raw.map(c => ({
-        t: Number(c.t),
-        o: parseFloat(c.o),
-        h: parseFloat(c.h),
-        l: parseFloat(c.l),
-        c: parseFloat(c.c),
-        v: parseFloat(c.v)
-      }));
+      return raw.map(c => ({ t: Number(c.t), o: parseFloat(c.o), h: parseFloat(c.h), l: parseFloat(c.l), c: parseFloat(c.c), v: parseFloat(c.v) }));
     }
-
     async function fetchHyperliquidCandles(coin, interval, barCount = 1800) {
-      const endTime = Date.now();
-      const step = TF_MS[interval];
-      const chunkSize = 450;
-      const numChunks = Math.ceil(barCount / chunkSize);
-
+      const endTime = Date.now(), step = TF_MS[interval], chunkSize = 450, numChunks = Math.ceil(barCount / chunkSize);
       try {
         const promises = [];
         for (let c = numChunks - 1; c >= 0; c--) {
           const cEnd = endTime - c * chunkSize * step;
-          const cStart = cEnd - chunkSize * step;
-          promises.push(fetchHyperliquidChunk(coin, interval, cStart, cEnd - (c > 0 ? 1 : 0)));
+          promises.push(fetchHyperliquidChunk(coin, interval, cEnd - chunkSize * step, cEnd - (c > 0 ? 1 : 0)));
         }
-        const results = await Promise.all(promises);
-        const rawMerged = results.flat().sort((a, b) => a.t - b.t);
-
-        // Deduplicate by timestamp
         const merged = [];
-        for (const bar of rawMerged) {
-          if (!merged.length || merged[merged.length - 1].t !== bar.t) {
-            merged.push(bar);
-          }
+        for (const bar of (await Promise.all(promises)).flat().sort((a, b) => a.t - b.t)) {
+          if (!merged.length || merged[merged.length - 1].t !== bar.t) merged.push(bar);
         }
         if (merged.length < 30) throw new Error('Too few bars');
         return merged;
       } catch (e) {
-        // Fetch current real mark price so fallback never creates a $96k->$47k cliff
-        let base = state.livePrice || ASSET_CONFIG[coin].fallbackPrice;
-        try {
-          const midRes = await fetch('https://api.hyperliquid.xyz/info', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'allMids' })
-          });
-          const mids = await midRes.json();
-          if (mids && mids[coin]) base = parseFloat(mids[coin]);
-        } catch (err) {}
-
-        const now = Date.now();
-        const out = [];
+        const base = state.livePrice || ASSET_CONFIG[coin].fallbackPrice;
+        const now = Date.now(), out = [];
         let px = base;
         for (let i = 0; i <= 500; i++) {
-          const c = px;
-          const o = c * (1 + (Math.random() - 0.5) * 0.002);
-          out.unshift({
-            t: now - i * step,
-            o,
-            h: Math.max(o, c) * 1.001,
-            l: Math.min(o, c) * 0.999,
-            c,
-            v: 100
-          });
+          const c = px, o = c * (1 + (Math.random() - 0.5) * 0.002);
+          out.unshift({ t: now - i * step, o, h: Math.max(o, c) * 1.001, l: Math.min(o, c) * 0.999, c, v: 100 });
           px = o;
         }
         return out;
       }
     }
-
     function connectHyperliquidWebSocket(coin) {
       if (state.ws) { try { state.ws.close(); } catch (e) {} }
       clearInterval(state.wsPingTimer);
       const txt = document.getElementById('hl-ws-text');
       txt.textContent = 'Connecting...';
-
       try {
         const ws = new WebSocket('wss://api.hyperliquid.xyz/ws');
         state.ws = ws;
         ws.onopen = () => {
           txt.textContent = 'Hyperliquid Live';
           ws.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'trades', coin } }));
-          state.wsPingTimer = setInterval(() => {
-            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ method: 'ping' }));
-          }, 25000);
+          state.wsPingTimer = setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ method: 'ping' })); }, 25000);
         };
         ws.onmessage = evt => {
           try {
             const msg = JSON.parse(evt.data);
             if (msg.channel === 'trades' && Array.isArray(msg.data) && msg.data.length > 0) {
-              const last = msg.data[msg.data.length - 1];
-              const px = parseFloat(last.px);
+              const px = parseFloat(msg.data[msg.data.length - 1].px);
               if (px > 0) {
                 state.livePrice = px;
                 ALL_TIMEFRAMES.forEach(tf => {
                   const bars = state.candlesByTf[tf];
-                  if (bars && bars.length) {
-                    const b = bars[bars.length - 1];
-                    b.c = px;
-                    if (px > b.h) b.h = px;
-                    if (px < b.l) b.l = px;
-                  }
+                  if (bars && bars.length) { const b = bars[bars.length - 1]; b.c = px; if (px > b.h) b.h = px; if (px < b.l) b.l = px; }
                 });
-                updateLiveHeader();
-                updatePositionPnL();
-                drawCipherChart();
+                updateLiveHeader(); updatePositionPnL(); drawCipherChart();
               }
             }
           } catch (e) {}
         };
-        ws.onclose = () => {
-          txt.textContent = 'Reconnecting...';
-          setTimeout(() => { if (state.asset === coin) connectHyperliquidWebSocket(coin); }, 3000);
-        };
-      } catch (e) {
-        txt.textContent = 'Live Snapshot Mode';
-      }
+        ws.onclose = () => { txt.textContent = 'Reconnecting...'; setTimeout(() => { if (state.asset === coin) connectHyperliquidWebSocket(coin); }, 3000); };
+      } catch (e) { txt.textContent = 'Live Snapshot Mode'; }
     }
-
     function updateLiveHeader() {
       document.getElementById('live-mark-price').textContent = formatPrice(state.livePrice);
       const chg = document.getElementById('live-24h-change');
@@ -1038,50 +659,29 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       chg.className = state.change24h >= 0 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold';
     }
 
-    // =========================================================================
-    // MARKET CIPHER WAVETREND + MONEY FLOW MATH
-    // =========================================================================
     function ema(arr, len) {
-      const k = 2 / (len + 1);
-      const out = [arr[0]];
+      const k = 2 / (len + 1), out = [arr[0]];
       for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
       return out;
     }
-
     function sma(arr, len) {
-      const out = [];
-      let sum = 0;
-      for (let i = 0; i < arr.length; i++) {
-        sum += arr[i];
-        if (i >= len) sum -= arr[i - len];
-        out.push(sum / Math.min(i + 1, len));
-      }
+      const out = []; let sum = 0;
+      for (let i = 0; i < arr.length; i++) { sum += arr[i]; if (i >= len) sum -= arr[i - len]; out.push(sum / Math.min(i + 1, len)); }
       return out;
     }
-
     function computeIndicators(bars) {
-      const hlc3 = bars.map(b => (b.h + b.l + b.c) / 3);
-      const closes = bars.map(b => b.c);
-      const esa = ema(hlc3, 9);
-      const d = ema(hlc3.map((v, i) => Math.abs(v - esa[i])), 9);
+      const hlc3 = bars.map(b => (b.h + b.l + b.c) / 3), closes = bars.map(b => b.c);
+      const esa = ema(hlc3, 9), d = ema(hlc3.map((v, i) => Math.abs(v - esa[i])), 9);
       const ci = hlc3.map((v, i) => (d[i] === 0 ? 0 : (v - esa[i]) / (0.015 * d[i])));
-      const wt1 = ema(ci, 12);
-      const wt2 = sma(wt1, 3);
+      const wt1 = ema(ci, 12), wt2 = sma(wt1, 3);
       const mfi = ema(bars.map(b => ((b.c - b.o) / Math.max(1e-9, b.h - b.l)) * 55), 14);
-      const ema21 = ema(closes, 21);
-      const ema55 = ema(closes, 55);
+      const ema21 = ema(closes, 21), ema55 = ema(closes, 55);
       const tr = bars.map((b, i) => i === 0 ? b.h - b.l : Math.max(b.h - b.l, Math.abs(b.h - bars[i - 1].c), Math.abs(b.l - bars[i - 1].c)));
       const atr = ema(tr, 14);
-
       const dots = new Array(bars.length).fill(null);
       for (let i = 2; i < bars.length; i++) {
-        const trendUp = bars[i].c > ema55[i] && ema21[i] > ema55[i];
-        const trendDown = bars[i].c < ema55[i] && ema21[i] < ema55[i];
-        if (wt1[i - 1] <= wt2[i - 1] && wt1[i] > wt2[i] && wt1[i] < -5 && trendUp && mfi[i] > 1) {
-          dots[i] = 'BUY';
-        } else if (wt1[i - 1] >= wt2[i - 1] && wt1[i] < wt2[i] && wt1[i] > 5 && trendDown && mfi[i] < -1) {
-          dots[i] = 'SELL';
-        }
+        if (wt1[i - 1] <= wt2[i - 1] && wt1[i] > wt2[i] && wt1[i] < -5 && bars[i].c > ema55[i] && ema21[i] > ema55[i] && mfi[i] > 1) dots[i] = 'BUY';
+        else if (wt1[i - 1] >= wt2[i - 1] && wt1[i] < wt2[i] && wt1[i] > 5 && bars[i].c < ema55[i] && ema21[i] < ema55[i] && mfi[i] < -1) dots[i] = 'SELL';
       }
       return { wt1, wt2, mfi, ema21, ema55, atr, dots };
     }
@@ -1089,98 +689,54 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
     function analyzeTf(tf) {
       const bars = state.candlesByTf[tf];
       if (!bars || bars.length < 60) return null;
-      const ind = computeIndicators(bars);
-      const i = bars.length - 1;
-      const price = bars[i].c;
-      const wt1 = ind.wt1[i], wt2 = ind.wt2[i], mfi = ind.mfi[i], atr = ind.atr[i];
-      const trendUp = ind.ema21[i] >= ind.ema55[i];
-
+      const ind = computeIndicators(bars), i = bars.length - 1, price = bars[i].c;
+      const wt1 = ind.wt1[i], wt2 = ind.wt2[i], mfi = ind.mfi[i], atr = ind.atr[i], trendUp = ind.ema21[i] >= ind.ema55[i];
       let score = (wt1 > wt2 ? 2.5 : -2.5) + (mfi >= 0 ? 2 : -2) + (trendUp ? 2.5 : -2.5);
       let signalLabel = score >= 0 ? 'Trend + Money Flow Long' : 'Trend + Money Flow Short';
-
-      if (state.mcOverride) {
-        const isLongOv = state.mcOverride.side === 'Long';
-        score += isLongOv ? 6 : -6;
-        signalLabel = state.mcOverride.label;
+      const ov = state.mcOverride;
+      if (ov) {
+        const isLongOv = ov.side === 'Long';
+        score += isLongOv ? 6 : (ov.isStrong ? -12 : -6);
+        signalLabel = ov.isStrong && !isLongOv ? `STRONG SHORT • ${ov.label}` : ov.label;
       }
-
-      const direction = score >= 0 ? 'Long' : 'Short';
-      const isLong = direction === 'Long';
-
-      const lookahead = 42;
+      const direction = score >= 0 ? 'Long' : 'Short', isLong = direction === 'Long';
       let matches = 0, wins = 0;
-      for (let k = 55; k < i - lookahead; k++) {
-        const cond = isLong
-          ? (ind.wt1[k] > ind.wt2[k] && ind.wt1[k] < -5 && bars[k].c > ind.ema55[k] && ind.ema21[k] > ind.ema55[k] && ind.mfi[k] > 1)
-          : (ind.wt1[k] < ind.wt2[k] && ind.wt1[k] > 5 && bars[k].c < ind.ema55[k] && ind.ema21[k] < ind.ema55[k] && ind.mfi[k] < -1);
+      for (let k = 55; k < i - 42; k++) {
+        const cond = isLong ? (ind.wt1[k] > ind.wt2[k] && ind.wt1[k] < -5 && bars[k].c > ind.ema55[k] && ind.ema21[k] > ind.ema55[k] && ind.mfi[k] > 1) : (ind.wt1[k] < ind.wt2[k] && ind.wt1[k] > 5 && bars[k].c < ind.ema55[k] && ind.ema21[k] < ind.ema55[k] && ind.mfi[k] < -1);
         if (cond) {
           matches++;
-          const e = bars[k].c;
-          const sd = Math.max(e * 0.006, ind.atr[k] * 2.4);
+          const e = bars[k].c, sd = Math.max(e * 0.006, ind.atr[k] * 2.4);
           let sl = isLong ? e - sd : e + sd;
-          const beTrigger = isLong ? e + sd * 1.1 : e - sd * 1.1;
-          const tp = isLong ? e + sd * 1.6 : e - sd * 1.6;
-          for (let j = 1; j <= lookahead; j++) {
-            if (isLong) {
-              if (bars[k + j].h >= beTrigger && sl < e) sl = e;
-              if (bars[k + j].l <= sl) break;
-              if (bars[k + j].h >= tp) { wins++; break; }
-            } else {
-              if (bars[k + j].l <= beTrigger && sl > e) sl = e;
-              if (bars[k + j].h >= sl) break;
-              if (bars[k + j].l <= tp) { wins++; break; }
-            }
+          const beTrigger = isLong ? e + sd * 1.1 : e - sd * 1.1, tp = isLong ? e + sd * 1.6 : e - sd * 1.6;
+          for (let j = 1; j <= 42; j++) {
+            if (isLong) { if (bars[k + j].h >= beTrigger && sl < e) sl = e; if (bars[k + j].l <= sl) break; if (bars[k + j].h >= tp) { wins++; break; } }
+            else { if (bars[k + j].l <= beTrigger && sl > e) sl = e; if (bars[k + j].h >= sl) break; if (bars[k + j].l <= tp) { wins++; break; } }
           }
         }
       }
-
       const baseWin = matches >= 6 ? (wins / matches) * 100 : 65;
-      const probability = Math.max(48, Math.min(93, Math.round(baseWin * 0.8 + Math.abs(score) * 2 + (state.mcOverride ? 8 : 0))));
-
-      const stopDist = Math.max(price * 0.006, atr * 2.4);
-      const entry = price;
+      const strongBonus = ov && ov.isStrong && !isLong ? 14 : (ov ? 8 : 0);
+      const probability = Math.max(48, Math.min(96, Math.round(baseWin * 0.8 + Math.abs(score) * 2 + strongBonus)));
+      const stopDist = Math.max(price * 0.006, atr * 2.4), entry = price;
       const stop = isLong ? entry - stopDist : entry + stopDist;
       const tp1 = isLong ? entry + stopDist * 1.6 : entry - stopDist * 1.6;
       const tp2 = isLong ? entry + stopDist * 2.6 : entry - stopDist * 2.6;
-      const riskDollars = state.equity * 0.01;
-      const size = riskDollars / stopDist;
+      const size = (state.equity * 0.01) / stopDist;
       const leverage = Math.max(2, Math.min(20, Math.ceil(((size * entry) / state.equity) * 1.5)));
-
-      return {
-        tf, direction, probability, signalLabel,
-        entry, stop, tp1, tp2, size, leverage,
-        matches, wins, wt1, wt2, mfi, trendUp, ind
-      };
+      return { tf, direction, probability, signalLabel, entry, stop, tp1, tp2, size, leverage, matches, wins, wt1, wt2, mfi, trendUp, ind, isStrongShort: Boolean(ov && ov.isStrong && !isLong) };
     }
 
     async function loadCoinData(notify = false) {
       const coin = state.asset;
       const arr = await Promise.all(ALL_TIMEFRAMES.map(tf => fetchHyperliquidCandles(coin, tf, 1800)));
       ALL_TIMEFRAMES.forEach((tf, idx) => { state.candlesByTf[tf] = arr[idx]; });
-
-      const b1m = state.candlesByTf['1m'];
-      if (b1m && b1m.length) state.livePrice = b1m[b1m.length - 1].c;
-      const b1h = state.candlesByTf['1h'];
-      if (b1h && b1h.length >= 25) {
-        state.change24h = ((state.livePrice - b1h[b1h.length - 25].c) / b1h[b1h.length - 25].c) * 100;
-      }
-
+      const b1m = state.candlesByTf['1m']; if (b1m && b1m.length) state.livePrice = b1m[b1m.length - 1].c;
+      const b1h = state.candlesByTf['1h']; if (b1h && b1h.length >= 25) state.change24h = ((state.livePrice - b1h[b1h.length - 25].c) / b1h[b1h.length - 25].c) * 100;
       if (state.activePosition.source === 'DEMO' && (state.activePosition.coin !== coin || !state.activePosition.entry)) {
         const px = state.livePrice;
-        state.activePosition = {
-          source: 'DEMO',
-          coin,
-          side: 'Short',
-          entry: px * 1.003,
-          size: coin === 'BTC' ? 0.15 : coin === 'ETH' ? 2.5 : coin === 'SOL' ? 35 : 2500,
-          leverage: 5,
-          trailStop: px * 1.018
-        };
+        state.activePosition = { source: 'DEMO', coin, side: 'Short', entry: px * 1.003, size: coin === 'BTC' ? 0.15 : coin === 'ETH' ? 2.5 : coin === 'SOL' ? 35 : 2500, leverage: 5, trailStop: px * 1.018 };
       }
-
-      runFullAnalysis(notify);
-      renderPastResults();
-      connectHyperliquidWebSocket(coin);
+      runFullAnalysis(notify); renderPastResults(); connectHyperliquidWebSocket(coin);
     }
 
     function runFullAnalysis(notify = false) {
@@ -1188,13 +744,10 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       const targetTfs = state.chartTfOverride ? [state.chartTfOverride] : STYLE_TFS[state.style];
       const pool = targetTfs.map(tf => state.analysesByTf[tf]).filter(Boolean);
       if (!pool.length) return;
-
       pool.sort((a, b) => b.probability - a.probability);
       const best = pool[0];
       const all = ALL_TIMEFRAMES.map(tf => state.analysesByTf[tf]).filter(Boolean);
-      const agree = all.filter(p => p.direction === best.direction).length;
-      best.agree = agree;
-      best.total = all.length;
+      best.agree = all.filter(p => p.direction === best.direction).length; best.total = all.length;
       state.activePlan = best;
 
       const isLong = best.direction === 'Long';
@@ -1202,10 +755,9 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       document.getElementById('plan-header-title').textContent = `${state.asset} Live Trade Plan`;
       document.getElementById('historical-matches-text').textContent = `Backtest Wins: ${best.wins}/${best.matches}`;
       document.getElementById('plan-probability').textContent = `${best.probability}%`;
-
       const dirEl = document.getElementById('plan-direction');
-      document.getElementById('plan-direction').textContent = best.direction;
-      dirEl.className = `text-2xl font-mono font-extrabold mt-1 ${isLong ? 'text-emerald-400' : 'text-rose-400'}`;
+      dirEl.textContent = best.isStrongShort ? 'STRONG SHORT' : best.direction;
+      dirEl.className = `text-2xl font-mono font-extrabold mt-1 ${isLong ? 'text-emerald-400' : (best.isStrongShort ? 'text-rose-300' : 'text-rose-400')}`;
       document.getElementById('plan-tf-sub').textContent = state.chartTfOverride ? `Locked to ${best.tf} chart` : `Best on ${best.tf} chart`;
       updateChartTfButtons();
 
@@ -1215,1070 +767,271 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       document.getElementById('plan-stop-sub').textContent = `Max loss: $${(state.equity * 0.01).toLocaleString()}`;
       document.getElementById('plan-tp1').textContent = formatPrice(best.tp1);
       document.getElementById('plan-tp2-sub').textContent = `Runner TP2: ${formatPrice(best.tp2)}`;
-      const usdSize = best.size * best.entry;
-      const initMargin = usdSize / best.leverage;
+      const usdSize = best.size * best.entry, initMargin = usdSize / best.leverage;
       document.getElementById('plan-size').textContent = `$${Math.round(usdSize).toLocaleString('en-US')}`;
       document.getElementById('plan-leverage').textContent = `Margin: $${Math.round(initMargin).toLocaleString('en-US')} @ ${best.leverage}x • ${best.size.toFixed(3)} ${state.asset}`;
-
-      document.getElementById('plan-confluence-pill').textContent = `${agree}/${all.length} Timeframes Agree`;
+      document.getElementById('plan-confluence-pill').textContent = `${best.agree}/${all.length} Timeframes Agree`;
       document.getElementById('plain-english-why').textContent = state.mcOverride
-        ? `Using your ${state.mcOverride.label} signal from TradingView on ${state.asset} (${best.tf} chart) with 1% max risk protection.`
-        : `${best.tf} trend is pointing ${best.trendUp ? 'up' : 'down'} with ${isLong ? 'bullish' : 'bearish'} momentum wave (Money Flow ${best.mfi >= 0 ? 'positive' : 'negative'}).`;
+        ? `Using ${state.mcOverride.label} on ${state.asset} (${best.tf} chart)${best.isStrongShort ? ' with Strong Short confluence bonus.' : '.'}`
+        : `${best.tf} trend is pointing ${best.trendUp ? 'up' : 'down'} with ${isLong ? 'bullish' : 'bearish'} momentum wave.`;
 
-      updateLiveHeader();
-      runSupervisionCycle(false);
-      drawCipherChart();
-      if (notify) showToast(`Updated ${state.asset} plan: ${best.direction} on ${best.tf} (${best.probability}% win prob)`);
+      updateLiveHeader(); runSupervisionCycle(false); drawCipherChart();
+      if (notify) showToast(`Updated ${state.asset} plan: ${best.direction} (${best.probability}%)`);
     }
 
-    // =========================================================================
-    // PAST STRATEGY RESULTS
-    // =========================================================================
-    function toggleHistoryDepth() {
-      state.extendedHistory = !state.extendedHistory;
-      const btn = document.getElementById('history-depth-btn');
-      btn.textContent = state.extendedHistory ? 'History: Extended (2x)' : 'History: Recent (1x)';
-      renderPastResults();
-      showToast(state.extendedHistory ? 'Showing Extended 2x History' : 'Showing Recent 1x History');
-    }
-
+    function toggleHistoryDepth() { state.extendedHistory = !state.extendedHistory; document.getElementById('history-depth-btn').textContent = state.extendedHistory ? 'History: Extended (2x)' : 'History: Recent (1x)'; renderPastResults(); }
     function renderPastResults() {
-      const periods = state.extendedHistory ? [
-        { label: '24 Hours', tf: '1m', bars: 1500 },
-        { label: '3.5 Days', tf: '3m', bars: 1700 },
-        { label: '7 Days', tf: '15m', bars: 727 },
-        { label: '14 Days', tf: '1h', bars: 391 },
-        { label: '30 Days', tf: '1h', bars: 775 },
-        { label: '70 Days', tf: '1h', bars: 1750 },
-        { label: '6 Months', tf: '4h', bars: 1135 },
-        { label: '9 Months', tf: '4h', bars: 1700 }
-      ] : [
-        { label: '9 Hours', tf: '1m', bars: 600 },
-        { label: '21 Hours', tf: '3m', bars: 480 },
-        { label: '1 Day', tf: '15m', bars: 150 },
-        { label: '7 Days', tf: '1h', bars: 220 },
-        { label: '15 Days', tf: '1h', bars: 415 },
-        { label: '30 Days', tf: '1h', bars: 775 },
-        { label: '3 Months', tf: '4h', bars: 595 },
-        { label: '6 Months', tf: '4h', bars: 1135 }
-      ];
-
+      const periods = state.extendedHistory
+        ? [{ label: '24 Hours', tf: '1m', bars: 1500 }, { label: '3.5 Days', tf: '3m', bars: 1700 }, { label: '7 Days', tf: '15m', bars: 727 }, { label: '14 Days', tf: '1h', bars: 391 }, { label: '30 Days', tf: '1h', bars: 775 }, { label: '70 Days', tf: '1h', bars: 1750 }, { label: '6 Months', tf: '4h', bars: 1135 }, { label: '9 Months', tf: '4h', bars: 1700 }]
+        : [{ label: '9 Hours', tf: '1m', bars: 600 }, { label: '21 Hours', tf: '3m', bars: 480 }, { label: '1 Day', tf: '15m', bars: 150 }, { label: '7 Days', tf: '1h', bars: 220 }, { label: '15 Days', tf: '1h', bars: 415 }, { label: '30 Days', tf: '1h', bars: 775 }, { label: '3 Months', tf: '4h', bars: 595 }, { label: '6 Months', tf: '4h', bars: 1135 }];
       const risk = state.equity * 0.01;
-      document.getElementById('backtest-equity-note').textContent = `Account: $${state.equity.toLocaleString()} ($${risk.toLocaleString()} risk/trade • Trend+MF Filter)`;
-
-      const html = periods.map(p => {
+      document.getElementById('backtest-equity-note').textContent = `Account: $${state.equity.toLocaleString()} ($${risk.toLocaleString()} risk/trade)`;
+      document.getElementById('backtest-cards-grid').innerHTML = periods.map(p => {
         const slice = (state.candlesByTf[p.tf] || []).slice(-p.bars);
         if (slice.length < 60) return '';
         const ind = computeIndicators(slice);
-        let net = 0, trades = 0, wins = 0;
-        let i = 55;
+        let net = 0, trades = 0, wins = 0, i = 55;
         while (i < slice.length - 42) {
-          const dot = ind.dots[i];
-          if (!dot) { i++; continue; }
-          const isLong = dot === 'BUY';
-          const e = slice[i].c;
-          const sd = Math.max(e * 0.006, ind.atr[i] * 2.4);
-          let sl = isLong ? e - sd : e + sd;
-          let movedToBe = false;
-          const beTrigger = isLong ? e + sd * 1.1 : e - sd * 1.1;
-          const tp = isLong ? e + sd * 1.6 : e - sd * 1.6;
-          let r = 0;
-          let barsHeld = 42;
-
+          const dot = ind.dots[i]; if (!dot) { i++; continue; }
+          const isLong = dot === 'BUY', e = slice[i].c, sd = Math.max(e * 0.006, ind.atr[i] * 2.4);
+          let sl = isLong ? e - sd : e + sd, movedToBe = false, r = 0, barsHeld = 42;
+          const beTrigger = isLong ? e + sd * 1.1 : e - sd * 1.1, tp = isLong ? e + sd * 1.6 : e - sd * 1.6;
           for (let j = 1; j <= 42; j++) {
-            if (isLong) {
-              if (!movedToBe && slice[i + j].h >= beTrigger) { sl = e; movedToBe = true; }
-              if (slice[i + j].l <= sl) { r = movedToBe ? -0.04 : -1.04; barsHeld = j; break; }
-              if (slice[i + j].h >= tp) { r = 1.56; wins++; barsHeld = j; break; }
-            } else {
-              if (!movedToBe && slice[i + j].l <= beTrigger) { sl = e; movedToBe = true; }
-              if (slice[i + j].h >= sl) { r = movedToBe ? -0.04 : -1.04; barsHeld = j; break; }
-              if (slice[i + j].l <= tp) { r = 1.56; wins++; barsHeld = j; break; }
-            }
-            if (j === 42) {
-              const rawR = isLong ? (slice[i + j].c - e) / sd : (e - slice[i + j].c) / sd;
-              r = Math.max(-1.04, Math.min(1.56, rawR)) - 0.04;
-              if (r > 0) wins++;
-            }
+            if (isLong) { if (!movedToBe && slice[i + j].h >= beTrigger) { sl = e; movedToBe = true; } if (slice[i + j].l <= sl) { r = movedToBe ? -0.04 : -1.04; barsHeld = j; break; } if (slice[i + j].h >= tp) { r = 1.56; wins++; barsHeld = j; break; } }
+            else { if (!movedToBe && slice[i + j].l <= beTrigger) { sl = e; movedToBe = true; } if (slice[i + j].h >= sl) { r = movedToBe ? -0.04 : -1.04; barsHeld = j; break; } if (slice[i + j].l <= tp) { r = 1.56; wins++; barsHeld = j; break; } }
           }
-          trades++;
-          net += r * risk;
-          i += Math.max(4, barsHeld);
+          trades++; net += r * risk; i += Math.max(4, barsHeld);
         }
-        const pos = net >= 0;
         const wr = trades ? Math.round((wins / trades) * 100) : 0;
-        return `
-          <div class="subcard p-3 flex flex-col justify-between">
-            <div class="flex justify-between text-xs font-mono">
-              <span class="font-bold text-white">${p.label}</span>
-              <span class="text-slate-500">${p.tf}</span>
-            </div>
-            <div class="text-base font-mono font-extrabold mt-1.5 ${pos ? 'text-emerald-400' : 'text-rose-400'}">
-              ${formatSignedDollar(net)}
-            </div>
-            <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1">
-              <span>${trades} trades</span>
-              <span>${wr}% wins</span>
-            </div>
-          </div>
-        `;
+        return `<div class="subcard p-3 flex flex-col justify-between"><div class="flex justify-between text-xs font-mono"><span class="font-bold text-white">${p.label}</span><span class="text-slate-500">${p.tf}</span></div><div class="text-base font-mono font-extrabold mt-1.5 ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatSignedDollar(net)}</div><div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1"><span>${trades} trades</span><span>${wr}% wins</span></div></div>`;
       }).join('');
-
-      document.getElementById('backtest-cards-grid').innerHTML = html;
     }
 
-    // =========================================================================
-    // 1-CLICK MARKET CIPHER DOT OVERRIDES
-    // =========================================================================
-    function triggerManualMcDot(label, side) {
-      state.mcOverride = { label, side };
+    function triggerManualMcDot(label, side, isStrong = false) {
+      state.mcOverride = { label, side, isStrong: Boolean(isStrong) };
       const badge = document.getElementById('active-mc-badge');
       badge.textContent = label;
-      badge.className = side === 'Long'
-        ? 'px-2 py-0.5 rounded font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 font-bold'
-        : 'px-2 py-0.5 rounded font-mono text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/50 font-bold';
-      playChime(false);
-      runFullAnalysis(true);
+      badge.className = side === 'Long' ? 'px-2 py-0.5 rounded font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 font-bold' : 'px-2 py-0.5 rounded font-mono text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/50 font-bold';
+      const strongBadge = document.getElementById('strong-short-fixed-badge');
+      if (strongBadge) strongBadge.classList.toggle('hidden', !(isStrong && side !== 'Long'));
+      playChime(false); runFullAnalysis(true);
     }
-
     function clearMcOverride() {
       state.mcOverride = null;
       const badge = document.getElementById('active-mc-badge');
       badge.textContent = 'Auto Oscillator Mode';
       badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] bg-[#0b0f14] text-slate-400 border border-[#1e293b]';
+      const strongBadge = document.getElementById('strong-short-fixed-badge');
+      if (strongBadge) strongBadge.classList.add('hidden');
       runFullAnalysis(true);
     }
 
-    // =========================================================================
-    // 5-MINUTE TRADE GUARD & READ-ONLY HYPERLIQUID WALLET SYNC
-    // =========================================================================
     async function syncHyperliquidWallet() {
       const addr = document.getElementById('hl-wallet-input').value.trim();
-      if (!addr || !addr.startsWith('0x') || addr.length < 40) {
-        showToast('Paste a valid 0x... Hyperliquid public wallet address.');
-        return;
-      }
+      if (!addr || !addr.startsWith('0x') || addr.length < 40) { showToast('Paste a valid 0x... Hyperliquid wallet address.'); return; }
       state.walletAddress = addr;
-      document.getElementById('hl-wallet-status').textContent = 'Syncing...';
       await pollHyperliquidWallet();
       clearInterval(state.walletTimer);
       state.walletTimer = setInterval(pollHyperliquidWallet, 15000);
     }
-
     async function pollHyperliquidWallet() {
       if (!state.walletAddress) return;
       try {
-        const res = await fetch('https://api.hyperliquid.xyz/info', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'clearinghouseState', user: state.walletAddress })
-        });
+        const res = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'clearinghouseState', user: state.walletAddress }) });
         const data = await res.json();
         const open = (data.assetPositions || []).filter(p => parseFloat(p.position.szi) !== 0);
-        if (!open.length) {
-          document.getElementById('hl-wallet-status').textContent = 'Connected (0 open trades)';
-          showToast('Wallet synced — no open perp positions found.');
-          return;
-        }
+        if (!open.length) { document.getElementById('hl-wallet-status').textContent = 'Connected (0 open)'; return; }
         const chosen = open.find(p => p.position.coin === state.asset) || open[0];
-        const pos = chosen.position;
-        const szi = parseFloat(pos.szi);
-        const side = szi > 0 ? 'Long' : 'Short';
-        const entry = parseFloat(pos.entryPx);
-        state.activePosition = {
-          source: 'LIVE',
-          coin: pos.coin,
-          side,
-          entry,
-          size: Math.abs(szi),
-          leverage: pos.leverage ? Number(pos.leverage.value || 5) : 5,
-          trailStop: side === 'Long' ? entry * 0.985 : entry * 1.015
-        };
+        const pos = chosen.position, szi = parseFloat(pos.szi), side = szi > 0 ? 'Long' : 'Short', entry = parseFloat(pos.entryPx);
+        state.activePosition = { source: 'LIVE', coin: pos.coin, side, entry, size: Math.abs(szi), leverage: pos.leverage ? Number(pos.leverage.value || 5) : 5, trailStop: side === 'Long' ? entry * 0.985 : entry * 1.015 };
         document.getElementById('hl-wallet-status').textContent = 'Live Wallet Synced';
-        updatePositionPnL();
-        runSupervisionCycle(true);
-        showToast(`Synced live ${pos.coin} ${side} position!`);
-      } catch (e) {
-        document.getElementById('hl-wallet-status').textContent = 'Sync error';
-      }
+        updatePositionPnL(); runSupervisionCycle(true);
+      } catch (e) {}
     }
-
     function updatePositionPnL() {
-      const pos = state.activePosition;
-      const mark = pos.coin === state.asset ? state.livePrice : pos.entry;
+      const pos = state.activePosition, mark = pos.coin === state.asset ? state.livePrice : pos.entry;
       if (!pos.entry || !mark) return;
-      const isLong = pos.side === 'Long';
-      const pnl = isLong ? (mark - pos.entry) * pos.size : (pos.entry - mark) * pos.size;
-      const margin = (pos.entry * pos.size) / Math.max(1, pos.leverage);
-      const roe = margin > 0 ? (pnl / margin) * 100 : 0;
-
-      const titleEl = document.getElementById('sup-pos-title');
-      titleEl.textContent = `${pos.coin} ${pos.side}`;
-      titleEl.className = `text-xs font-bold mt-0.5 ${isLong ? 'text-emerald-400' : 'text-rose-400'}`;
+      const isLong = pos.side === 'Long', pnl = isLong ? (mark - pos.entry) * pos.size : (pos.entry - mark) * pos.size;
+      const margin = (pos.entry * pos.size) / Math.max(1, pos.leverage), roe = margin > 0 ? (pnl / margin) * 100 : 0;
+      document.getElementById('sup-pos-title').textContent = `${pos.coin} ${pos.side}`;
       document.getElementById('sup-pos-entry').textContent = `@ ${formatPrice(pos.entry)}`;
-
       const pnlEl = document.getElementById('sup-pos-pnl');
-      pnlEl.textContent = formatSignedDollar(pnl);
-      pnlEl.className = `text-xs font-bold mt-0.5 ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      pnlEl.textContent = formatSignedDollar(pnl); pnlEl.className = `text-xs font-bold mt-0.5 ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
       document.getElementById('sup-pos-roe').textContent = `${roe >= 0 ? '+' : ''}${roe.toFixed(1)}%`;
       document.getElementById('sup-trail-stop').textContent = formatPrice(pos.trailStop);
     }
-
     function runSupervisionCycle(manual = false) {
       state.supSecondsLeft = 300;
-      const pos = state.activePosition;
-      const isLong = pos.side === 'Long';
-      const tfs = ['1m', '3m', '5m', '15m', '1h', '4h'];
-      const plans = tfs.map(tf => state.analysesByTf[tf]).filter(Boolean);
+      const pos = state.activePosition, isLong = pos.side === 'Long';
+      const plans = ALL_TIMEFRAMES.map(tf => state.analysesByTf[tf]).filter(Boolean);
       if (!plans.length) return;
-
       const agree = plans.filter(p => p.direction === pos.side).length;
       const bullPct = Math.round((plans.filter(p => p.direction === 'Long').length / plans.length) * 100);
       document.getElementById('dbsi-bull-pct').textContent = `${bullPct}% Bull`;
       document.getElementById('dbsi-bear-pct').textContent = `${100 - bullPct}% Bear`;
       document.getElementById('dbsi-bull-bar').style.width = `${bullPct}%`;
-
-      const mark = state.livePrice || pos.entry;
-      const badge = document.getElementById('sup-directive-badge');
+      const mark = state.livePrice || pos.entry, badge = document.getElementById('sup-directive-badge');
       let advice = '';
-
       if (agree <= 2) {
-        badge.textContent = 'TIGHTEN STOP';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
-        if (isLong) {
-          const nextStop = pos.trailStop + (mark - pos.trailStop) * 0.35;
-          if (nextStop > pos.trailStop && nextStop < mark) pos.trailStop = nextStop;
-        } else {
-          const nextStop = pos.trailStop - (pos.trailStop - mark) * 0.35;
-          if (nextStop < pos.trailStop && nextStop > mark) pos.trailStop = nextStop;
-        }
-        document.getElementById('sup-stop-state').textContent = 'Tightened';
-        advice = `Momentum is shifting against your ${pos.side.toLowerCase()} (only ${agree}/${plans.length} charts still agree). Stop tightened to ${formatPrice(pos.trailStop)} to lock in safety.`;
+        badge.textContent = 'TIGHTEN STOP'; badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
+        pos.trailStop = isLong ? Math.min(mark * 0.999, pos.trailStop + (mark - pos.trailStop) * 0.35) : Math.max(mark * 1.001, pos.trailStop - (pos.trailStop - mark) * 0.35);
+        advice = `Momentum shifting against ${pos.side.toLowerCase()} (${agree}/${plans.length} agree). Stop tightened to ${formatPrice(pos.trailStop)}.`;
         if (manual) playChime(true);
       } else {
-        badge.textContent = 'HOLD';
-        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
-        document.getElementById('sup-stop-state').textContent = 'Protected';
-        advice = `Your ${pos.coin} ${pos.side.toLowerCase()} looks healthy (${agree}/${plans.length} timeframes still support it). Holding current stop at ${formatPrice(pos.trailStop)}.`;
+        badge.textContent = 'HOLD'; badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        advice = `${pos.coin} ${pos.side.toLowerCase()} healthy (${agree}/${plans.length} agree). Holding stop at ${formatPrice(pos.trailStop)}.`;
         if (manual) playChime(false);
       }
-
       updatePositionPnL();
-      const pst = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' }) + ' PST';
-      document.getElementById('sup-last-updated').textContent = pst;
+      document.getElementById('sup-last-updated').textContent = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' }) + ' PST';
       document.getElementById('sup-latest-advice').textContent = advice;
     }
-
     setInterval(() => {
-      state.supSecondsLeft--;
-      if (state.supSecondsLeft <= 0) runSupervisionCycle(true);
-      const m = String(Math.floor(state.supSecondsLeft / 60)).padStart(2, '0');
-      const s = String(state.supSecondsLeft % 60).padStart(2, '0');
+      state.supSecondsLeft--; if (state.supSecondsLeft <= 0) runSupervisionCycle(true);
+      const m = String(Math.floor(state.supSecondsLeft / 60)).padStart(2, '0'), s = String(state.supSecondsLeft % 60).padStart(2, '0');
       document.getElementById('sup-countdown').textContent = `${m}:${s}`;
     }, 1000);
 
-    // =========================================================================
-    // TRADINGVIEW CLOUD & LOCAL WEBHOOK POLLING
-    // =========================================================================
-    const DEFAULT_CLOUD_WEBHOOK = 'https://tv-webhook.korpride.workers.dev/';
-    const TV_STORAGE_KEY = 'ff_cortex_tv_webhook_url';
-    const TV_AUTO_KEY = 'ff_cortex_tv_webhook_auto';
+    function getWebhookUrl() { return (document.getElementById('tv-webhook-url-input')?.value.trim()) || localStorage.getItem(TV_STORAGE_KEY) || DEFAULT_CLOUD_WEBHOOK; }
+    function resetDefaultCloudUrl() { const i = document.getElementById('tv-webhook-url-input'); if (i) i.value = DEFAULT_CLOUD_WEBHOOK; localStorage.setItem(TV_STORAGE_KEY, DEFAULT_CLOUD_WEBHOOK); startBridgePolling(false); }
 
-    function getWebhookUrl() {
-      const input = document.getElementById('tv-webhook-url-input');
-      const val = input ? input.value.trim() : '';
-      return val || localStorage.getItem(TV_STORAGE_KEY) || DEFAULT_CLOUD_WEBHOOK;
-    }
-
-    function resetDefaultCloudUrl() {
-      const input = document.getElementById('tv-webhook-url-input');
-      if (input) input.value = DEFAULT_CLOUD_WEBHOOK;
-      localStorage.setItem(TV_STORAGE_KEY, DEFAULT_CLOUD_WEBHOOK);
-      startBridgePolling(false);
-      showToast('Reset to https://tv-webhook.korpride.workers.dev/');
+    function renderTvSlotsAndHistory(d) {
+      const slots = d.diamondsByTf || {};
+      ['5m', '15m', '1h'].forEach(tf => {
+        const el = document.getElementById(`dm-slot-${tf}`); if (!el) return;
+        const item = slots[tf];
+        if (!item || !item.receivedAt) { el.textContent = `${tf}: --`; el.className = 'px-2 py-0.5 rounded bg-[#0b0f14] border border-[#1e293b] text-slate-400'; return; }
+        const minsAgo = Math.max(0, Math.round((Date.now() - item.receivedAt) / 60000));
+        el.textContent = `${tf}: ${minsAgo}m 전`;
+        el.className = 'px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/50 text-rose-300 font-bold';
+      });
+      const listEl = document.getElementById('tv-recent-3-list');
+      const recent = Array.isArray(d.recent) ? d.recent.slice(0, 3) : [];
+      if (!listEl || !recent.length) return;
+      listEl.innerHTML = recent.map(r => {
+        const t = new Date(r.receivedAt || Date.now()).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' });
+        const strongTag = r.strength === 'STRONG' ? ' [STRONG]' : '';
+        return `<div class="flex justify-between text-slate-300"><span>[${r.tf || '?'}] ${r.signal || r.side}${strongTag}</span><span class="text-slate-500">${t}</span></div>`;
+      }).join('');
     }
 
     function applyIncomingTvAlert(d) {
+      renderTvSlotsAndHistory(d || {});
       if (!d || (!d.signal && !d.side)) return;
-      const dedupKey = `${d.time || ''}_${d.receivedAt || ''}_${d.signal || ''}_${d.ticker || ''}_${d.interval || ''}`;
+      const dedupKey = `${d.time || ''}_${d.receivedAt || ''}_${d.signal || ''}_${d.ticker || ''}_${d.interval || ''}_${d.strength || ''}`;
       if (dedupKey === state._lastTvKey) return;
       state._lastTvKey = dedupKey;
-
-      // Auto-switch coin if ticker matches BTC / ETH / SOL / XRP
-      if (d.ticker) {
-        const upper = String(d.ticker).toUpperCase();
-        const matchedCoin = ['BTC', 'ETH', 'SOL', 'XRP'].find(c => upper.includes(c));
-        if (matchedCoin && matchedCoin !== state.asset) {
-          selectAsset(matchedCoin);
-        }
-      }
-
+      if (d.ticker) { const matched = ['BTC', 'ETH', 'SOL', 'XRP'].find(c => String(d.ticker).toUpperCase().includes(c)); if (matched && matched !== state.asset) selectAsset(matched); }
       const side = (d.side && String(d.side).toLowerCase().includes('short')) ? 'Short' : 'Long';
       const rawTf = d.interval ? String(d.interval).trim() : '';
-      const tfTag = rawTf ? `[${/^\d+$/.test(rawTf) ? rawTf + 'm' : rawTf}] ` : '';
-      const baseSignal = d.signal || (side === 'Long' ? 'TV Bullish Webhook' : 'TV Bearish Webhook');
-      const label = `${tfTag}${baseSignal}`;
-
+      const tfTag = rawTf ? `[${rawTf === '60' ? '1h' : (/^\d+$/.test(rawTf) ? rawTf + 'm' : rawTf)}] ` : '';
+      const label = `${tfTag}${d.signal || (side === 'Long' ? 'TV Bullish Webhook' : 'TV Bearish Webhook')}`;
+      const isStrong = String(d.strength || '').toUpperCase() === 'STRONG' || String(d.signal || '').toLowerCase().includes('confluence');
       const pst = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' PST';
       const statusEl = document.getElementById('tv-last-received-text');
-      if (statusEl) {
-        statusEl.textContent = `최근 수신: ${d.ticker || state.asset} • ${label} (${pst})`;
-        statusEl.className = 'text-emerald-300 font-semibold';
-      }
-
-      triggerManualMcDot(label, side);
-      showToast(`📡 TradingView Alert: ${d.ticker || state.asset} ${label}`);
+      if (statusEl) { statusEl.textContent = `최근 수신: ${d.ticker || state.asset} • ${label}${isStrong ? ' [STRONG]' : ''} (${pst})`; statusEl.className = 'text-emerald-300 font-semibold'; }
+      triggerManualMcDot(label, side, isStrong);
+      showToast(`📡 TV Alert: ${d.ticker || state.asset} ${label}`);
     }
 
     function testWebhookSignal() {
-      applyIncomingTvAlert({
-        ticker: state.asset + 'USDT.P',
-        interval: state.activePlan ? state.activePlan.tf : '15',
-        close: state.livePrice,
-        time: new Date().toISOString(),
-        signal: 'MC Green Dot (Test)',
-        side: 'Long'
-      });
+      applyIncomingTvAlert({ ticker: state.asset + 'USDT.P', interval: '15', close: state.livePrice, time: new Date().toISOString(), signal: 'MC Red Dot + Blood Diamond', side: 'Short', strength: 'STRONG', receivedAt: Date.now(), recent: [{ tf: '15m', signal: 'MC Red Dot + Blood Diamond', side: 'Short', strength: 'STRONG', receivedAt: Date.now() }], diamondsByTf: { '15m': { receivedAt: Date.now() } } });
     }
-
     function startBridgePolling(silent = false) {
-      const url = getWebhookUrl();
-      localStorage.setItem(TV_STORAGE_KEY, url);
-      localStorage.setItem(TV_AUTO_KEY, '1');
-      state.isPollingBridge = true;
-
-      const btn = document.getElementById('toggle-polling-btn');
-      const badge = document.getElementById('tv-conn-badge');
-      const hDot = document.getElementById('header-tv-dot');
-      if (btn) {
-        btn.textContent = 'Auto-Listen Active';
-        btn.className = 'px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500 text-xs font-bold text-emerald-300 shrink-0 transition';
-      }
-      if (badge) {
-        badge.textContent = 'LISTENING';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50';
-      }
-      if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
-
+      const url = getWebhookUrl(); localStorage.setItem(TV_STORAGE_KEY, url); localStorage.setItem(TV_AUTO_KEY, '1'); state.isPollingBridge = true;
+      document.getElementById('toggle-polling-btn').textContent = 'Auto-Listen Active';
+      document.getElementById('tv-conn-badge').textContent = 'LISTENING';
       clearInterval(state.bridgeTimer);
-      state.bridgeTimer = setInterval(async () => {
-        try {
-          const res = await fetch(url, { cache: 'no-store' });
-          const d = await res.json();
-          if (d && (d.signal || d.side)) {
-            applyIncomingTvAlert(d);
-          }
-        } catch (e) {}
-      }, 1500);
-
-      if (!silent) showToast(`Listening for TradingView webhooks at ${url}`);
+      state.bridgeTimer = setInterval(async () => { try { const d = await (await fetch(url, { cache: 'no-store' })).json(); applyIncomingTvAlert(d); } catch (e) {} }, 1500);
+      if (!silent) showToast(`Listening at ${url}`);
     }
-
-    function stopBridgePolling() {
-      state.isPollingBridge = false;
-      localStorage.setItem(TV_AUTO_KEY, '0');
-      clearInterval(state.bridgeTimer);
-      const btn = document.getElementById('toggle-polling-btn');
-      const badge = document.getElementById('tv-conn-badge');
-      const hDot = document.getElementById('header-tv-dot');
-      if (btn) {
-        btn.textContent = 'Turn On Auto-Listen';
-        btn.className = 'px-4 py-2 rounded-lg bg-[#06b6d4]/20 hover:bg-[#06b6d4]/30 border border-[#06b6d4] text-xs font-bold text-[#06b6d4] shrink-0 transition';
-      }
-      if (badge) {
-        badge.textContent = 'OFFLINE';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-400 border border-slate-700';
-      }
-      if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-slate-500';
-    }
-
-    function toggleBridgePolling() {
-      if (state.isPollingBridge) stopBridgePolling();
-      else startBridgePolling(false);
-    }
-
+    function stopBridgePolling() { state.isPollingBridge = false; localStorage.setItem(TV_AUTO_KEY, '0'); clearInterval(state.bridgeTimer); document.getElementById('toggle-polling-btn').textContent = 'Turn On Auto-Listen'; document.getElementById('tv-conn-badge').textContent = 'OFFLINE'; }
+    function toggleBridgePolling() { if (state.isPollingBridge) stopBridgePolling(); else startBridgePolling(false); }
     function copyTradeSetupText() {
-      const p = state.activePlan;
-      if (!p) return;
+      const p = state.activePlan; if (!p) return;
       const usdVal = p.size * p.entry;
-      const usdSize = Math.round(usdVal).toLocaleString('en-US');
-      const initMargin = Math.round(usdVal / p.leverage).toLocaleString('en-US');
-      const txt = [
-        `FF=Cortex — ${state.asset} (${p.tf}) ${p.direction.toUpperCase()}`,
-        `Entry: ${formatPrice(p.entry)}`,
-        `Stop Loss: ${formatPrice(p.stop)}`,
-        `Take Profit: ${formatPrice(p.tp1)} (TP2: ${formatPrice(p.tp2)})`,
-        `Size: $${usdSize} (Initial Margin: $${initMargin} @ ${p.leverage}x • ${p.size.toFixed(3)} ${state.asset})`
-      ].join('\n');
-      copyTextToClipboard(txt, 'Trade numbers copied!');
+      copyTextToClipboard(`FF=Cortex — ${state.asset} (${p.tf}) ${p.direction.toUpperCase()}\nEntry: ${formatPrice(p.entry)}\nStop: ${formatPrice(p.stop)}\nTP1: ${formatPrice(p.tp1)}\nSize: $${Math.round(usdVal).toLocaleString('en-US')}`, 'Trade numbers copied!');
     }
 
-    // =========================================================================
-    // UI BUTTON HANDLERS
-    // =========================================================================
-    function selectAsset(asset) {
-      state.asset = asset;
-      document.querySelectorAll('.asset-btn').forEach(b => {
-        const active = b.dataset.asset === asset;
-        b.className = active
-          ? 'asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]'
-          : 'asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white';
-      });
-      loadCoinData(true);
-    }
+    function selectAsset(asset) { state.asset = asset; document.querySelectorAll('.asset-btn').forEach(b => { const a = b.dataset.asset === asset; b.className = a ? 'asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]' : 'asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#0d1219] text-slate-400 border border-[#1e293b]'; }); loadCoinData(true); }
+    function selectStyle(style) { state.style = style; state.chartTfOverride = null; document.querySelectorAll('.style-btn').forEach(b => { const a = b.dataset.style === style; b.className = a ? 'style-btn py-2 rounded-xl text-xs font-semibold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]' : 'style-btn py-2 rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]'; }); runFullAnalysis(false); }
+    function selectChartTimeframe(tf) { state.chartTfOverride = tf; runFullAnalysis(true); }
+    function updateChartTfButtons() { const activeTf = state.chartTfOverride || (state.activePlan ? state.activePlan.tf : '4h'); document.querySelectorAll('.ctf-btn').forEach(b => { const a = b.dataset.ctf === activeTf; b.className = a ? 'ctf-btn px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]' : 'ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]'; }); }
+    function setManualEquity(rawVal, notify = true) { const val = (!isNaN(parseFloat(rawVal)) && parseFloat(rawVal) > 0) ? parseFloat(rawVal) : 10000; state.equity = val; localStorage.setItem(EQUITY_STORAGE_KEY, String(val)); document.getElementById('equity-input').value = val; document.getElementById('dca-balance').value = val; runFullAnalysis(false); renderPastResults(); if (dcaState._initialized) dcaRecalc(); if (notify) showToast(`Account set to $${val.toLocaleString('en-US')}`); }
+    function cycleEquity() { state.equityIndex = (state.equityIndex + 1) % EQUITY_STEPS.length; setManualEquity(EQUITY_STEPS[state.equityIndex], true); }
 
-    function selectStyle(style) {
-      state.style = style;
-      state.chartTfOverride = null;
-      document.querySelectorAll('.style-btn').forEach(b => {
-        const active = b.dataset.style === style;
-        b.className = active
-          ? 'style-btn py-2 rounded-xl text-xs font-semibold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]'
-          : 'style-btn py-2 rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white';
-      });
-      runFullAnalysis(false);
-    }
-
-    function selectChartTimeframe(tf) {
-      state.chartTfOverride = tf;
-      runFullAnalysis(true);
-    }
-
-    function updateChartTfButtons() {
-      const activeTf = state.chartTfOverride || (state.activePlan ? state.activePlan.tf : '4h');
-      document.querySelectorAll('.ctf-btn').forEach(b => {
-        const active = b.dataset.ctf === activeTf;
-        b.className = active
-          ? 'ctf-btn px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4] transition'
-          : 'ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition';
-      });
-    }
-
-    function setManualEquity(rawVal, notify = true) {
-      const parsed = parseFloat(String(rawVal).replace(/,/g, ''));
-      const val = (!isNaN(parsed) && parsed > 0) ? parsed : 10000;
-      state.equity = val;
-      localStorage.setItem(EQUITY_STORAGE_KEY, String(val));
-
-      const eqInput = document.getElementById('equity-input');
-      if (eqInput) eqInput.value = val;
-
-      const dcaBal = document.getElementById('dca-balance');
-      if (dcaBal) dcaBal.value = val;
-
-      runFullAnalysis(false);
-      renderPastResults();
-      if (dcaState._initialized) dcaRecalc();
-      if (notify) showToast(`Account balance set to $${val.toLocaleString('en-US')}`);
-    }
-
-    function cycleEquity() {
-      state.equityIndex = (state.equityIndex + 1) % EQUITY_STEPS.length;
-      setManualEquity(EQUITY_STEPS[state.equityIndex], true);
-    }
-
-    // =========================================================================
-    // CLEAN CANDLESTICK & WAVETREND CHART
-    // =========================================================================
     function drawCipherChart() {
-      const container = document.getElementById('chart-container');
-      const canvas = document.getElementById('cipher-canvas');
+      const container = document.getElementById('chart-container'), canvas = document.getElementById('cipher-canvas');
       if (!container || !canvas || !state.activePlan) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      const width = container.clientWidth;
-      const height = container.clientHeight;
+      const dpr = window.devicePixelRatio || 1, width = container.clientWidth, height = container.clientHeight;
       if (!width || !height) return;
-
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-      ctx.fillStyle = '#090d12';
-      ctx.fillRect(0, 0, width, height);
-
-      const tf = state.chartTfOverride || state.activePlan.tf;
-      const allBars = state.candlesByTf[tf] || [];
+      canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
+      const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.fillStyle = '#090d12'; ctx.fillRect(0, 0, width, height);
+      const tf = state.chartTfOverride || state.activePlan.tf, allBars = state.candlesByTf[tf] || [];
       if (allBars.length < 20) return;
-
-      const count = Math.min(80, allBars.length);
-      const bars = allBars.slice(-count);
-      const ind = computeIndicators(allBars);
-      const offset = allBars.length - count;
-
-      const padL = 10, padR = 68, padT = 16, padB = 14;
-      const plotW = width - padL - padR;
-      const priceH = (height - padT - padB) * 0.64;
-      const oscTop = padT + priceH + 10;
-      const oscH = (height - padT - padB) * 0.32;
-
+      const count = Math.min(80, allBars.length), bars = allBars.slice(-count), ind = computeIndicators(allBars), offset = allBars.length - count;
+      const padL = 10, padR = 68, padT = 16, padB = 14, plotW = width - padL - padR, priceH = (height - padT - padB) * 0.64, oscTop = padT + priceH + 10, oscH = (height - padT - padB) * 0.32;
       const plan = state.activePlan;
       let minP = Infinity, maxP = -Infinity;
       bars.forEach(b => { if (b.l < minP) minP = b.l; if (b.h > maxP) maxP = b.h; });
       [plan.entry, plan.stop, plan.tp1].forEach(v => { if (v) { minP = Math.min(minP, v); maxP = Math.max(maxP, v); } });
-      const pad = (maxP - minP) * 0.08 || 1;
-      minP -= pad; maxP += pad;
-
-      const toY = p => padT + ((maxP - p) / (maxP - minP)) * priceH;
-      const step = plotW / count;
-      const cw = Math.max(3, step * 0.62);
-
-      ctx.strokeStyle = '#141d29';
-      ctx.font = '10px JetBrains Mono, monospace';
-      ctx.fillStyle = '#64748b';
-      for (let g = 0; g <= 3; g++) {
-        const y = padT + (priceH / 3) * g;
-        const val = maxP - ((maxP - minP) / 3) * g;
-        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
-        ctx.fillText(val.toFixed(ASSET_CONFIG[state.asset].decimals), width - padR + 6, y + 3);
-      }
-
-      const drawLvl = (val, label, col) => {
-        const y = toY(val);
-        ctx.save();
-        ctx.strokeStyle = col;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke();
-        ctx.fillStyle = col;
-        ctx.fillRect(width - padR + 2, y - 7, padR - 4, 14);
-        ctx.fillStyle = '#090d12';
-        ctx.font = 'bold 9px JetBrains Mono, monospace';
-        ctx.fillText(label, width - padR + 6, y + 3);
-        ctx.restore();
-      };
-      drawLvl(plan.tp1, 'TP1', '#10b981');
-      drawLvl(plan.entry, 'ENTRY', '#06b6d4');
-      drawLvl(plan.stop, 'STOP', '#f43f5e');
-
-      bars.forEach((b, i) => {
-        const x = padL + i * step + step / 2;
-        const col = b.c >= b.o ? '#10b981' : '#f43f5e';
-        ctx.strokeStyle = col; ctx.fillStyle = col;
-        ctx.beginPath(); ctx.moveTo(x, toY(b.h)); ctx.lineTo(x, toY(b.l)); ctx.stroke();
-        const y1 = toY(b.o), y2 = toY(b.c);
-        ctx.fillRect(x - cw / 2, Math.min(y1, y2), cw, Math.max(1.5, Math.abs(y2 - y1)));
-      });
-
-      const midY = oscTop + oscH / 2;
-      const wtY = v => midY - (Math.max(-90, Math.min(90, v)) / 90) * (oscH * 0.45);
-      ctx.strokeStyle = '#1e293b';
-      ctx.beginPath(); ctx.moveTo(padL, oscTop - 4); ctx.lineTo(width - padR, oscTop - 4); ctx.stroke();
-
-      const drawWave = (arr, col) => {
-        ctx.strokeStyle = col; ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        for (let i = 0; i < count; i++) {
-          const x = padL + i * step + step / 2;
-          const y = wtY(arr[offset + i]);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      };
-      drawWave(ind.wt1, '#38bdf8');
-      drawWave(ind.wt2, '#818cf8');
-
-      for (let i = 0; i < count; i++) {
-        const d = ind.dots[offset + i];
-        if (!d) continue;
-        const x = padL + i * step + step / 2;
-        const y = wtY(ind.wt2[offset + i]);
-        ctx.beginPath();
-        ctx.fillStyle = d === 'BUY' ? '#10b981' : '#f43f5e';
-        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      if (state.hoverIndex >= 0 && state.hoverIndex < count) {
-        const b = bars[state.hoverIndex];
-        const dec = ASSET_CONFIG[state.asset].decimals;
-        document.getElementById('chart-crosshair-readout').textContent =
-          `[${tf}] Price: $${b.c.toFixed(dec)} | High: $${b.h.toFixed(dec)} | Low: $${b.l.toFixed(dec)}`;
-      }
+      const pad = (maxP - minP) * 0.08 || 1; minP -= pad; maxP += pad;
+      const toY = p => padT + ((maxP - p) / (maxP - minP)) * priceH, step = plotW / count, cw = Math.max(3, step * 0.62);
+      const drawLvl = (val, label, col) => { const y = toY(val); ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke(); ctx.fillStyle = col; ctx.fillRect(width - padR + 2, y - 7, padR - 4, 14); ctx.fillStyle = '#090d12'; ctx.font = 'bold 9px JetBrains Mono, monospace'; ctx.fillText(label, width - padR + 6, y + 3); ctx.restore(); };
+      drawLvl(plan.tp1, 'TP1', '#10b981'); drawLvl(plan.entry, 'ENTRY', '#06b6d4'); drawLvl(plan.stop, 'STOP', '#f43f5e');
+      bars.forEach((b, i) => { const x = padL + i * step + step / 2, col = b.c >= b.o ? '#10b981' : '#f43f5e'; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, toY(b.h)); ctx.lineTo(x, toY(b.l)); ctx.stroke(); const y1 = toY(b.o), y2 = toY(b.c); ctx.fillRect(x - cw / 2, Math.min(y1, y2), cw, Math.max(1.5, Math.abs(y2 - y1))); });
+      const midY = oscTop + oscH / 2, wtY = v => midY - (Math.max(-90, Math.min(90, v)) / 90) * (oscH * 0.45);
+      const drawWave = (arr, col) => { ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); for (let i = 0; i < count; i++) { const x = padL + i * step + step / 2, y = wtY(arr[offset + i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke(); };
+      drawWave(ind.wt1, '#38bdf8'); drawWave(ind.wt2, '#818cf8');
     }
 
-    // =========================================================================
-    // INTEGRATED DCA DRAWDOWN LIMIT & POSITION CALCULATOR ENGINE
-    // =========================================================================
-    const dcaState = {
-      marketMode: 'CRYPTO', // 'CRYPTO' | 'FUTURES'
-      ddType: 'USD',        // 'USD' | 'PCT'
-      direction: 'LONG',    // 'LONG' | 'SHORT'
-      sizeMode: 'PCT',      // 'PCT' | 'MARGIN' | 'NOTIONAL'
-      futuresSymbol: 'MNQ',
-      pointValue: 2,
-      entries: [
-        { gap: 0,   alloc: 5, contracts: 1, pinnedPrice: null },
-        { gap: 1.5, alloc: 5, contracts: 1, pinnedPrice: null },
-        { gap: 3.0, alloc: 5, contracts: 2, pinnedPrice: null },
-        { gap: 4.5, alloc: 5, contracts: 2, pinnedPrice: null }
-      ]
-    };
-
-    function toggleDcaModal(show) {
-      const m = document.getElementById('dca-calc-modal');
-      m.classList.toggle('hidden', !show);
-      m.classList.toggle('flex', show);
-      if (show) {
-        if (!dcaState._initialized) {
-          dcaSyncFromCortex(false);
-          dcaState._initialized = true;
-        } else {
-          dcaRecalc();
-        }
-      }
-    }
-
-    function dcaSyncFromCortex(notify = true) {
-      document.getElementById('dca-balance').value = state.equity || 10000;
-      const livePx = state.livePrice || ASSET_CONFIG[state.asset].fallbackPrice;
-      document.getElementById('dca-current-price').value = Number(livePx.toFixed(ASSET_CONFIG[state.asset].decimals));
-      if (state.activePlan) {
-        dcaSetDirection(state.activePlan.direction === 'Short' ? 'SHORT' : 'LONG', false);
-      }
-      document.getElementById('dca-sync-badge').textContent = `${state.asset} ($${Number(livePx).toLocaleString()}) 연동됨`;
-      dcaRecalc();
-      if (notify) showToast(`Synced ${state.asset} live price ($${livePx}) & $${state.equity.toLocaleString()} account!`);
-    }
-
-    function dcaSetMarketMode(mode) {
-      dcaState.marketMode = mode;
-      const cBtn = document.getElementById('dca-mode-crypto-btn');
-      const fBtn = document.getElementById('dca-mode-futures-btn');
-      const cCtrl = document.getElementById('dca-crypto-controls');
-      const fCtrl = document.getElementById('dca-futures-controls');
-      const cFee = document.getElementById('dca-crypto-fee-presets');
-      const fFee = document.getElementById('dca-futures-fee-presets');
-      const smGrp = document.getElementById('dca-size-mode-group');
-
-      if (mode === 'CRYPTO') {
-        cBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]/50 transition';
-        fBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-        cCtrl.classList.remove('hidden');
-        fCtrl.classList.add('hidden');
-        fCtrl.classList.remove('flex');
-        cFee.classList.remove('hidden');
-        cFee.classList.add('grid');
-        fFee.classList.add('hidden');
-        fFee.classList.remove('grid');
-        smGrp.classList.remove('hidden');
-        document.getElementById('dca-fee-title').textContent = '왕복 수수료율 (Round-trip Fee %)';
-        document.getElementById('dca-fee-unit').textContent = '%';
-        document.getElementById('dca-fee-input').value = 0.10;
-        document.getElementById('dca-interval-label').textContent = '일괄 진입 간격 (%)';
-        document.getElementById('dca-th-gap').textContent = '현재가 대비 (%)';
-      } else {
-        fBtn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50 transition';
-        cBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
-        cCtrl.classList.add('hidden');
-        fCtrl.classList.remove('hidden');
-        fCtrl.classList.add('flex');
-        cFee.classList.add('hidden');
-        cFee.classList.remove('grid');
-        fFee.classList.remove('hidden');
-        fFee.classList.add('grid');
-        smGrp.classList.add('hidden');
-        document.getElementById('dca-fee-title').textContent = '계약당 왕복 수수료 ($ / Contract)';
-        document.getElementById('dca-fee-unit').textContent = '$ / 계약';
-        document.getElementById('dca-fee-input').value = dcaState.futuresSymbol === 'NQ' || dcaState.futuresSymbol === 'ES' ? 4.50 : 1.20;
-        document.getElementById('dca-interval-label').textContent = '일괄 진입 간격 (%)';
-        document.getElementById('dca-th-gap').textContent = '현재가 대비 (%)';
-        document.getElementById('dca-th-alloc').textContent = '계약 수 (Contracts)';
-      }
-      dcaRecalc();
-    }
-
-    function dcaSetFuturesSymbol(sym, ptVal, defaultFee) {
-      dcaState.futuresSymbol = sym;
-      dcaState.pointValue = ptVal;
-      document.getElementById('dca-fee-input').value = defaultFee;
-      document.querySelectorAll('.dca-fut-btn').forEach(b => {
-        const active = b.dataset.fut === sym;
-        b.className = active
-          ? 'dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]'
-          : 'dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]';
-      });
-      dcaRecalc();
-    }
-
-    function dcaSetDdType(type) {
-      dcaState.ddType = type;
-      document.getElementById('dca-dd-type-usd').className = type === 'USD' ? 'px-1.5 py-0.5 bg-[#06b6d4] text-slate-950 font-bold' : 'px-1.5 py-0.5 text-slate-400';
-      document.getElementById('dca-dd-type-pct').className = type === 'PCT' ? 'px-1.5 py-0.5 bg-[#06b6d4] text-slate-950 font-bold' : 'px-1.5 py-0.5 text-slate-400';
-      dcaRecalc();
-    }
-
-    function dcaSetDirection(dir, recalc = true) {
-      dcaState.direction = dir;
-      const lBtn = document.getElementById('dca-dir-long');
-      const sBtn = document.getElementById('dca-dir-short');
-      if (dir === 'LONG') {
-        lBtn.className = 'rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500 transition';
-        sBtn.className = 'rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition';
-      } else {
-        sBtn.className = 'rounded-xl text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500 transition';
-        lBtn.className = 'rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white transition';
-      }
-      if (recalc) dcaRecalc();
-    }
-
-    function dcaSetLeverage(lev) {
-      document.getElementById('dca-leverage').value = lev;
-      dcaRecalc();
-    }
-
-    function dcaSetFeeVal(val) {
-      document.getElementById('dca-fee-input').value = val;
-      dcaRecalc();
-    }
-
-    function dcaSetSizeMode(mode) {
-      dcaState.sizeMode = mode;
-      document.querySelectorAll('.dca-sm-btn').forEach(b => {
-        const active = b.dataset.sm === mode;
-        b.className = active
-          ? 'dca-sm-btn px-2 py-1 rounded bg-[#06b6d4] text-slate-950 font-bold'
-          : 'dca-sm-btn px-2 py-1 rounded text-slate-400';
-      });
-      const labelMap = { PCT: '투입 비중 (%)', MARGIN: '마진 금액 ($)', NOTIONAL: '포지션 규모 ($)' };
-      document.getElementById('dca-th-alloc').textContent = labelMap[mode];
-      dcaRecalc();
-    }
-
-    function dcaOnCurrentPriceChange() {
-      const cur = parseFloat(document.getElementById('dca-current-price').value) || 0;
-      const isLong = dcaState.direction === 'LONG';
-      dcaState.entries.forEach(e => {
-        if (e.pinnedPrice !== null && cur > 0) {
-          e.gap = isLong ? ((cur - e.pinnedPrice) / cur) * 100 : ((e.pinnedPrice - cur) / cur) * 100;
-        }
-      });
-      dcaRecalc();
-    }
-
-    function dcaApplyUniformInterval() {
-      const step = parseFloat(document.getElementById('dca-base-interval').value) || 0;
-      dcaState.entries.forEach((e, idx) => {
-        e.pinnedPrice = null;
-        e.gap = Number((idx * step).toFixed(4));
-      });
-      dcaRecalc();
-    }
-
-    function dcaApplyPreset(type) {
-      const presets = {
-        EQUAL:        [{ g: 0, a: 5, c: 1 }, { g: 1.5, a: 5, c: 1 }, { g: 3.0, a: 5, c: 1 }, { g: 4.5, a: 5, c: 1 }],
-        MARTINGALE:   [{ g: 0, a: 2, c: 1 }, { g: 1.5, a: 4, c: 2 }, { g: 3.0, a: 6, c: 3 }, { g: 4.5, a: 8, c: 4 }],
-        CONSERVATIVE: [{ g: 0, a: 2, c: 1 }, { g: 1.0, a: 2, c: 1 }, { g: 2.0, a: 4, c: 2 }, { g: 3.0, a: 6, c: 3 }],
-        WIDE:         [{ g: 0, a: 3, c: 1 }, { g: 2.5, a: 3, c: 1 }, { g: 5.0, a: 6, c: 2 }, { g: 7.5, a: 8, c: 3 }]
-      };
-      const list = presets[type] || presets.EQUAL;
-      dcaState.entries = list.map(item => ({ gap: item.g, alloc: item.a, contracts: item.c, pinnedPrice: null }));
-      dcaRecalc();
-    }
-
-    function dcaAddRow() {
-      const last = dcaState.entries[dcaState.entries.length - 1] || { gap: 0, alloc: 5, contracts: 1 };
-      const step = parseFloat(document.getElementById('dca-base-interval').value) || 1.5;
-      dcaState.entries.push({
-        gap: Number((last.gap + step).toFixed(4)),
-        alloc: last.alloc,
-        contracts: last.contracts,
-        pinnedPrice: null
-      });
-      dcaRecalc();
-    }
-
-    function dcaRemoveRow(idx) {
-      if (dcaState.entries.length <= 1) return;
-      dcaState.entries.splice(idx, 1);
-      dcaRecalc();
-    }
-
-    function dcaTogglePin(idx) {
-      const e = dcaState.entries[idx];
-      if (!e) return;
-      if (e.pinnedPrice !== null) {
-        e.pinnedPrice = null;
-      } else {
-        const cur = parseFloat(document.getElementById('dca-current-price').value) || 0;
-        const isLong = dcaState.direction === 'LONG';
-        e.pinnedPrice = isLong ? cur * (1 - e.gap / 100) : cur * (1 + e.gap / 100);
-      }
-      dcaRecalc();
-    }
-
-    function dcaUpdateEntryPrice(idx, rawVal) {
-      const val = parseFloat(rawVal);
-      const cur = parseFloat(document.getElementById('dca-current-price').value) || 0;
-      const e = dcaState.entries[idx];
-      if (!e || isNaN(val) || val <= 0) return;
-      e.pinnedPrice = val;
-      if (cur > 0) {
-        const isLong = dcaState.direction === 'LONG';
-        e.gap = isLong ? ((cur - val) / cur) * 100 : ((val - cur) / cur) * 100;
-      }
-      dcaRecalc(idx, 'price');
-    }
-
-    function dcaUpdateEntryGap(idx, rawVal) {
-      const val = parseFloat(rawVal);
-      const e = dcaState.entries[idx];
-      if (!e || isNaN(val)) return;
-      e.pinnedPrice = null;
-      e.gap = val;
-      dcaRecalc(idx, 'gap');
-    }
-
-    function dcaUpdateEntryAlloc(idx, rawVal) {
-      const val = parseFloat(rawVal);
-      const e = dcaState.entries[idx];
-      if (!e || isNaN(val) || val < 0) return;
-      if (dcaState.marketMode === 'FUTURES') {
-        e.contracts = val;
-      } else {
-        e.alloc = val;
-      }
-      dcaRecalc(idx, 'alloc');
-    }
-
-    function dcaFmtPx(p) {
-      if (!isFinite(p) || p <= 0) return '--';
-      const dec = p >= 1000 ? 2 : p >= 10 ? 3 : 4;
-      return '$' + p.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-    }
-
-    function dcaRecalc(skipIdx = -1, skipField = '') {
+    const dcaState = { marketMode: 'CRYPTO', ddType: 'USD', direction: 'LONG', futuresSymbol: 'MNQ', pointValue: 2, entries: [{ gap: 0, alloc: 5, contracts: 1, pinnedPrice: null }, { gap: 1.5, alloc: 5, contracts: 1, pinnedPrice: null }, { gap: 3.0, alloc: 5, contracts: 2, pinnedPrice: null }, { gap: 4.5, alloc: 5, contracts: 2, pinnedPrice: null }] };
+    function toggleDcaModal(show) { const m = document.getElementById('dca-calc-modal'); m.classList.toggle('hidden', !show); m.classList.toggle('flex', show); if (show) { if (!dcaState._initialized) { dcaSyncFromCortex(false); dcaState._initialized = true; } else dcaRecalc(); } }
+    function dcaSyncFromCortex(notify = true) { document.getElementById('dca-balance').value = state.equity || 10000; const livePx = state.livePrice || ASSET_CONFIG[state.asset].fallbackPrice; document.getElementById('dca-current-price').value = Number(livePx.toFixed(ASSET_CONFIG[state.asset].decimals)); dcaSetDirection(state.activePlan?.direction === 'Short' ? 'SHORT' : 'LONG', false); dcaRecalc(); if (notify) showToast('Synced!'); }
+    function dcaSetMarketMode(mode) { dcaState.marketMode = mode; document.getElementById('dca-crypto-controls').classList.toggle('hidden', mode !== 'CRYPTO'); document.getElementById('dca-futures-controls').classList.toggle('hidden', mode === 'CRYPTO'); dcaRecalc(); }
+    function dcaSetFuturesSymbol(sym, ptVal, fee) { dcaState.futuresSymbol = sym; dcaState.pointValue = ptVal; document.getElementById('dca-fee-input').value = fee; dcaRecalc(); }
+    function dcaSetDdType(t) { dcaState.ddType = t; dcaRecalc(); }
+    function dcaSetDirection(dir, recalc = true) { dcaState.direction = dir; if (recalc) dcaRecalc(); }
+    function dcaOnCurrentPriceChange() { dcaRecalc(); }
+    function dcaApplyUniformInterval() { const step = parseFloat(document.getElementById('dca-base-interval').value) || 0; dcaState.entries.forEach((e, i) => { e.pinnedPrice = null; e.gap = Number((i * step).toFixed(4)); }); dcaRecalc(); }
+    function dcaRecalc() {
       const balance = Math.max(1, parseFloat(document.getElementById('dca-balance').value) || 10000);
       const rawDd = Math.max(0, parseFloat(document.getElementById('dca-max-dd').value) || 0);
       const maxDdUsd = dcaState.ddType === 'PCT' ? balance * (rawDd / 100) : rawDd;
       const curPrice = Math.max(0.000001, parseFloat(document.getElementById('dca-current-price').value) || 95000);
-      const isLong = dcaState.direction === 'LONG';
-      const isCrypto = dcaState.marketMode === 'CRYPTO';
-      const lev = Math.max(1, parseFloat(document.getElementById('dca-leverage').value) || 1);
-      const feeVal = Math.max(0, parseFloat(document.getElementById('dca-fee-input').value) || 0);
-
-      let cumQty = 0;
-      let cumNotional = 0;
-      let cumFee = 0;
-      let firstBreachRound = -1;
-      let finalAvgPrice = curPrice;
-      let finalLiqPrice = curPrice;
-      let finalBuffer = maxDdUsd;
-
-      const rowsData = dcaState.entries.map((e, idx) => {
-        const entryPx = e.pinnedPrice !== null
-          ? e.pinnedPrice
-          : (isLong ? curPrice * (1 - e.gap / 100) : curPrice * (1 + e.gap / 100));
-
-        let stepNotional = 0;
-        let stepQty = 0;
-        let stepFee = 0;
-
-        if (isCrypto) {
-          if (dcaState.sizeMode === 'PCT') {
-            const margin = balance * (e.alloc / 100);
-            stepNotional = margin * lev;
-          } else if (dcaState.sizeMode === 'MARGIN') {
-            stepNotional = e.alloc * lev;
-          } else {
-            stepNotional = e.alloc;
-          }
-          stepQty = entryPx > 0 ? stepNotional / entryPx : 0;
-          stepFee = stepNotional * (feeVal / 100);
-        } else {
-          stepQty = e.contracts;
-          stepNotional = stepQty * entryPx * dcaState.pointValue;
-          stepFee = stepQty * feeVal;
-        }
-
-        cumQty += stepQty;
-        cumNotional += stepQty * entryPx;
-        cumFee += stepFee;
-
+      const isLong = dcaState.direction === 'LONG', isCrypto = dcaState.marketMode === 'CRYPTO';
+      const lev = Math.max(1, parseFloat(document.getElementById('dca-leverage').value) || 1), feeVal = Math.max(0, parseFloat(document.getElementById('dca-fee-input').value) || 0);
+      let cumQty = 0, cumNotional = 0, cumFee = 0, finalAvg = curPrice, finalLiq = curPrice, finalBuf = maxDdUsd;
+      const rows = dcaState.entries.map((e, idx) => {
+        const entryPx = e.pinnedPrice !== null ? e.pinnedPrice : (isLong ? curPrice * (1 - e.gap / 100) : curPrice * (1 + e.gap / 100));
+        const stepNotional = isCrypto ? balance * (e.alloc / 100) * lev : e.contracts * entryPx * dcaState.pointValue;
+        const stepQty = isCrypto ? stepNotional / entryPx : e.contracts;
+        const stepFee = isCrypto ? stepNotional * (feeVal / 100) : e.contracts * feeVal;
+        cumQty += stepQty; cumNotional += stepQty * entryPx; cumFee += stepFee;
         const avgPx = cumQty > 0 ? cumNotional / cumQty : entryPx;
-        const unrealizedAtEntry = isCrypto
-          ? (isLong ? (entryPx - avgPx) * cumQty : (avgPx - entryPx) * cumQty)
-          : (isLong ? (entryPx - avgPx) * cumQty * dcaState.pointValue : (avgPx - entryPx) * cumQty * dcaState.pointValue);
-
-        const totalLossAtEntry = Math.max(0, -unrealizedAtEntry) + cumFee;
-        const bufferRemaining = maxDdUsd - totalLossAtEntry;
-        const breachedHere = bufferRemaining <= 0;
-        if (breachedHere && firstBreachRound === -1) firstBreachRound = idx + 1;
-
-        const netAllowedMoveUsd = Math.max(0, maxDdUsd - cumFee);
-        let liqPx = avgPx;
-        if (cumQty > 0) {
-          const perUnitMove = isCrypto ? (netAllowedMoveUsd / cumQty) : (netAllowedMoveUsd / (cumQty * dcaState.pointValue));
-          liqPx = isLong ? Math.max(0, avgPx - perUnitMove) : avgPx + perUnitMove;
-        }
-
-        finalAvgPrice = avgPx;
-        finalLiqPrice = liqPx;
-        finalBuffer = bufferRemaining;
-
-        return {
-          idx, e, entryPx, stepNotional, stepQty, avgPx,
-          unrealizedAtEntry, cumFee, bufferRemaining, breachedHere, liqPx
-        };
+        const unrl = isCrypto ? (isLong ? (entryPx - avgPx) * cumQty : (avgPx - entryPx) * cumQty) : (isLong ? (entryPx - avgPx) * cumQty * dcaState.pointValue : (avgPx - entryPx) * cumQty * dcaState.pointValue);
+        const buf = maxDdUsd - (Math.max(0, -unrl) + cumFee);
+        const move = cumQty > 0 ? (Math.max(0, maxDdUsd - cumFee) / (isCrypto ? cumQty : cumQty * dcaState.pointValue)) : 0;
+        finalAvg = avgPx; finalLiq = isLong ? Math.max(0, avgPx - move) : avgPx + move; finalBuf = buf;
+        return `<tr class="hover:bg-[#0d1219]/70"><td class="py-2 px-2 font-bold text-white">${idx + 1}차</td><td class="py-2 px-2">$${entryPx.toFixed(2)}</td><td class="py-2 px-2 text-cyan-300">${e.gap.toFixed(2)}%</td><td class="py-2 px-2 text-amber-300">${isCrypto ? e.alloc + '%' : e.contracts + '계약'}</td><td class="py-2 px-2">$${Math.round(stepNotional).toLocaleString()}</td><td class="py-2 px-2 font-bold text-amber-300">$${avgPx.toFixed(2)}</td><td class="py-2 px-2 ${unrl - cumFee >= 0 ? 'text-slate-300' : 'text-rose-400'}">${formatSignedDollar(unrl - cumFee)}</td><td class="py-2 px-2 font-bold ${buf >= 0 ? 'text-emerald-400' : 'text-rose-400'}">$${Math.round(buf).toLocaleString()}</td><td class="py-2 px-2 text-right">${buf > 0 ? '안전' : '초과'}</td></tr>`;
       });
-
-      const banner = document.getElementById('dca-breach-banner');
-      if (firstBreachRound !== -1) {
-        banner.classList.remove('hidden');
-        document.getElementById('dca-breach-text').textContent =
-          `${firstBreachRound}회차 진입 시점(수수료 포함 누적 손실)에 이미 최대 드로다운 한도($${maxDdUsd.toLocaleString()})를 초과합니다! 비중이나 레버리지를 줄이세요.`;
-      } else {
-        banner.classList.add('hidden');
-      }
-
-      document.getElementById('dca-sum-avg').textContent = dcaFmtPx(finalAvgPrice);
-      document.getElementById('dca-sum-liq').textContent = dcaFmtPx(finalLiqPrice);
-      document.getElementById('dca-sum-size').textContent = isCrypto
-        ? `$${Math.round(cumNotional).toLocaleString()} (${cumQty.toFixed(4)})`
-        : `${cumQty} 계약 (${dcaState.futuresSymbol})`;
+      document.getElementById('dca-table-body').innerHTML = rows.join('');
+      document.getElementById('dca-sum-avg').textContent = '$' + finalAvg.toFixed(2);
+      document.getElementById('dca-sum-liq').textContent = '$' + finalLiq.toFixed(2);
+      document.getElementById('dca-sum-size').textContent = '$' + Math.round(cumNotional).toLocaleString();
       document.getElementById('dca-sum-fee').textContent = `-$${cumFee.toFixed(2)}`;
-      const bufEl = document.getElementById('dca-sum-buffer');
-      bufEl.textContent = finalBuffer >= 0 ? `$${Math.round(finalBuffer).toLocaleString()}` : `-$${Math.abs(Math.round(finalBuffer)).toLocaleString()}`;
-      bufEl.className = `font-bold mt-0.5 ${finalBuffer >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-
-      const tbody = document.getElementById('dca-table-body');
-      tbody.innerHTML = rowsData.map(r => {
-        const isPinned = r.e.pinnedPrice !== null;
-        const pxDisplay = Number(r.entryPx.toFixed(r.entryPx >= 100 ? 2 : 4));
-        const gapDisplay = Number(r.e.gap.toFixed(2));
-        const allocDisplay = isCrypto ? r.e.alloc : r.e.contracts;
-        const sizeLabel = isCrypto
-          ? `$${Math.round(r.stepNotional).toLocaleString()} <span class="text-slate-400">(${r.stepQty.toFixed(3)})</span>`
-          : `${r.stepQty} 계약`;
-        const pnlWithFee = r.unrealizedAtEntry - r.cumFee;
-
-        return `
-          <tr class="${r.breachedHere ? 'bg-rose-500/10' : 'hover:bg-[#0d1219]/70'}">
-            <td class="py-2 px-2 font-bold text-white">${r.idx + 1}회차</td>
-            <td class="py-2 px-2">
-              <div class="flex items-center gap-1">
-                <input type="number" step="any" value="${pxDisplay}"
-                  onchange="dcaUpdateEntryPrice(${r.idx}, this.value)"
-                  class="w-24 bg-[#0b0f14] border ${isPinned ? 'border-amber-400/70 text-amber-200' : 'border-[#1e293b] text-white'} rounded-lg px-2 py-1 text-xs font-mono focus:outline-none focus:border-[#06b6d4]" />
-                <button onclick="dcaTogglePin(${r.idx})" title="직접 입력 가격 고정 토글"
-                  class="px-1.5 py-1 rounded-lg border text-[11px] ${isPinned ? 'bg-amber-500/20 border-amber-400/60 text-amber-300' : 'bg-[#0b0f14] border-[#1e293b] text-slate-500 hover:text-slate-300'}">
-                  📌
-                </button>
-              </div>
-            </td>
-            <td class="py-2 px-2">
-              <input type="number" step="any" value="${gapDisplay}"
-                onchange="dcaUpdateEntryGap(${r.idx}, this.value)"
-                class="w-16 bg-[#0b0f14] border border-[#1e293b] rounded-lg px-2 py-1 text-xs font-mono text-cyan-300 focus:outline-none focus:border-[#06b6d4]" />
-            </td>
-            <td class="py-2 px-2">
-              <input type="number" step="any" value="${allocDisplay}"
-                onchange="dcaUpdateEntryAlloc(${r.idx}, this.value)"
-                class="w-16 bg-[#0b0f14] border border-[#1e293b] rounded-lg px-2 py-1 text-xs font-mono text-amber-300 focus:outline-none focus:border-[#06b6d4]" />
-            </td>
-            <td class="py-2 px-2 text-slate-200">${sizeLabel}</td>
-            <td class="py-2 px-2 font-bold text-amber-300">${dcaFmtPx(r.avgPx)}</td>
-            <td class="py-2 px-2 ${pnlWithFee >= 0 ? 'text-slate-300' : 'text-rose-400'}">${formatSignedDollar(pnlWithFee)}</td>
-            <td class="py-2 px-2 font-bold ${r.bufferRemaining >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
-              ${r.bufferRemaining >= 0 ? '$' + Math.round(r.bufferRemaining).toLocaleString() : '-$' + Math.abs(Math.round(r.bufferRemaining)).toLocaleString()}
-            </td>
-            <td class="py-2 px-2 text-right">
-              <div class="inline-flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.breachedHere ? 'bg-rose-500/20 text-rose-300 border border-rose-500/50' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'}">
-                  ${r.breachedHere ? '한도초과' : '안전'}
-                </span>
-                <button onclick="dcaRemoveRow(${r.idx})" class="text-slate-500 hover:text-rose-400 px-1">✕</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      const allPrices = [curPrice, finalAvgPrice, finalLiqPrice, ...rowsData.map(r => r.entryPx)].filter(p => isFinite(p) && p > 0);
-      const minMap = Math.min(...allPrices);
-      const maxMap = Math.max(...allPrices);
-      const span = Math.max(1e-6, maxMap - minMap);
-      const pctPos = p => 4 + ((p - minMap) / span) * 92;
-
-      let markersHtml = '';
-      const liqLeft = pctPos(finalLiqPrice);
-      markersHtml += `
-        <div style="left:${liqLeft}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20">
-          <span class="mb-1.5 px-1.5 py-0.5 rounded bg-rose-500 text-[10px] font-mono font-extrabold text-white whitespace-nowrap shadow">한도 ${dcaFmtPx(finalLiqPrice)}</span>
-          <span class="w-3.5 h-3.5 rounded-full bg-rose-500 ring-4 ring-rose-500/30"></span>
-          <span class="mt-3 text-[9px] text-transparent">.</span>
-        </div>
-      `;
-
-      rowsData.forEach(r => {
-        const left = pctPos(r.entryPx);
-        markersHtml += `
-          <div style="left:${left}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-10">
-            <span class="mb-1 px-1 py-0.2 rounded bg-[#0d1219] border border-sky-500/40 text-[9px] font-mono text-sky-300 whitespace-nowrap">${r.idx + 1}차</span>
-            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
-            <span class="mt-3 text-[9px] text-transparent">.</span>
-          </div>
-        `;
-      });
-
-      const avgLeft = pctPos(finalAvgPrice);
-      markersHtml += `
-        <div style="left:${avgLeft}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-15">
-          <span class="mb-3 text-[9px] text-transparent">.</span>
-          <span class="w-3 h-3 rounded-full bg-amber-400 ring-2 ring-amber-400/40"></span>
-          <span class="mt-1 text-[10px] font-mono font-bold text-amber-300 whitespace-nowrap">평단 ${dcaFmtPx(finalAvgPrice)}</span>
-        </div>
-      `;
-
-      const curLeft = pctPos(curPrice);
-      markersHtml += `
-        <div style="left:${curLeft}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20">
-          <span class="mb-1.5 px-1.5 py-0.5 rounded bg-[#0d1219] border border-emerald-500/60 text-[10px] font-mono font-bold text-emerald-300 whitespace-nowrap">현재 ${dcaFmtPx(curPrice)}</span>
-          <span class="w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-emerald-400/40"></span>
-          <span class="mt-3 text-[9px] text-transparent">.</span>
-        </div>
-      `;
-
-      document.getElementById('dca-map-markers').innerHTML = markersHtml;
+      document.getElementById('dca-sum-buffer').textContent = `$${Math.round(finalBuf).toLocaleString()}`;
     }
 
     window.addEventListener('resize', drawCipherChart);
-
     window.onload = () => {
-      // Restore saved manual account balance if present
       const savedEq = parseFloat(localStorage.getItem(EQUITY_STORAGE_KEY));
-      if (!isNaN(savedEq) && savedEq > 0) {
-        state.equity = savedEq;
-        const eqInput = document.getElementById('equity-input');
-        if (eqInput) eqInput.value = savedEq;
-      }
-
-      const container = document.getElementById('chart-container');
-      container.addEventListener('mousemove', e => {
-        const rect = container.getBoundingClientRect();
-        const relX = e.clientX - rect.left - 10;
-        const plotW = rect.width - 78;
-        if (plotW > 0) {
-          state.hoverIndex = Math.max(0, Math.min(79, Math.floor((relX / plotW) * 80)));
-          drawCipherChart();
-        }
-      });
-      container.addEventListener('mouseleave', () => { state.hoverIndex = -1; drawCipherChart(); });
-      loadCoinData(false);
-
-      // Auto-start TradingView Cloudflare Webhook listener
+      if (!isNaN(savedEq) && savedEq > 0) { state.equity = savedEq; document.getElementById('equity-input').value = savedEq; }
       const savedUrl = localStorage.getItem(TV_STORAGE_KEY) || DEFAULT_CLOUD_WEBHOOK;
-      const input = document.getElementById('tv-webhook-url-input');
-      if (input) input.value = savedUrl;
-      if (localStorage.getItem(TV_AUTO_KEY) !== '0') {
-        startBridgePolling(true);
-      }
-
-      setInterval(() => {
-        if (state.livePrice > 0 && state.candlesByTf['1m']) {
-          runFullAnalysis(false);
-        }
-      }, 5000);
+      document.getElementById('tv-webhook-url-input').value = savedUrl;
+      loadCoinData(false);
+      if (localStorage.getItem(TV_AUTO_KEY) !== '0') startBridgePolling(true);
+      setInterval(() => { if (state.livePrice > 0 && state.candlesByTf['1m']) runFullAnalysis(false); }, 5000);
     };
   </script>
 </body>
