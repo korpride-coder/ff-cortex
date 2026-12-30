@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FF=Cortex — Simplified Trade Scanner &amp; Supervisor</title>
+  <title>FF=Cortex — Simplified Trade Scanner &amp; Supervisor + DCA Calc</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -43,12 +43,20 @@
       border: 1px solid #1a2332;
       border-radius: 0.75rem;
     }
+    #dca-calc-modal input[type="number"]::-webkit-inner-spin-button,
+    #dca-calc-modal input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    #dca-calc-modal input[type="number"] {
+      -moz-appearance: textfield;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
 
   <!-- Toast Banner -->
-  <div id="toast-banner" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-[#11161f] border border-cyan-500/60 text-xs font-medium text-cyan-200 shadow-2xl">
+  <div id="toast-banner" class="fixed bottom-4 right-4 z-[60] hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-[#11161f] border border-cyan-500/60 text-xs font-medium text-cyan-200 shadow-2xl">
     <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
     <span id="toast-message">Ready</span>
   </div>
@@ -105,6 +113,11 @@
         <!-- Account Size Cycle -->
         <button onclick="cycleEquity()" class="px-3 py-1.5 rounded-xl bg-[#11161f] border border-[#1e293b] hover:border-amber-400/60 text-xs font-mono text-slate-200 transition">
           Account: <span id="equity-display" class="font-bold text-amber-300">$10,000</span>
+        </button>
+
+        <!-- DCA Drawdown Calculator Modal Trigger -->
+        <button onclick="toggleDcaCalcModal(true)" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500/25 to-orange-500/25 hover:from-amber-500/35 hover:to-orange-500/35 border border-amber-400/70 text-xs font-bold text-amber-200 shadow-[0_0_14px_rgba(245,158,11,0.22)] transition flex items-center gap-1.5">
+          <span>📊 DCA Drawdown Calc</span>
         </button>
 
         <!-- TradingView Setup Modal -->
@@ -377,6 +390,432 @@
     </section>
 
   </main>
+
+  <!-- ========================================================================= -->
+  <!-- DCA DRAWDOWN LIMIT & POSITION CALCULATOR MODAL (PERP & CME FUTURES)       -->
+  <!-- ========================================================================= -->
+  <div id="dca-calc-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2 sm:p-4">
+    <div class="bg-[#0b0f14] border border-[#1e293b] rounded-2xl w-full max-w-[1380px] max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
+      
+      <!-- Modal Sticky Header -->
+      <div class="px-4 sm:px-6 py-3.5 bg-[#11161f] border-b border-[#1e293b] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 shrink-0">
+            DCA
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-extrabold text-white">DCA 드로다운 한도 &amp; 포지션 계산기</h2>
+              <span id="dca-header-badge" class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">크립토 퍼프</span>
+            </div>
+            <p class="text-[11px] text-slate-400">분할 진입(DCA) 비중·간격 및 왕복 수수료를 반영한 실제 드로다운 실격/청산 한도 시뮬레이터</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Sync from FF=Cortex Live Price & Equity -->
+          <button type="button" id="dca-btn-sync-cortex"
+            class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-xs font-semibold text-emerald-300 transition flex items-center gap-1.5">
+            <span>⚡ Sync Live Price &amp; Account</span>
+          </button>
+
+          <!-- Market Mode Switcher -->
+          <div class="inline-flex p-1 rounded-xl bg-[#0d1219] border border-[#1e293b]">
+            <button type="button" id="dca-btn-mode-crypto"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[#06b6d4] text-slate-950">
+              크립토 퍼프 (Perp)
+            </button>
+            <button type="button" id="dca-btn-mode-cme"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white">
+              CME 지수 선물 (MNQ/NQ/MES/ES)
+            </button>
+          </div>
+
+          <!-- Close Button -->
+          <button type="button" onclick="toggleDcaCalcModal(false)"
+            class="px-3 py-1.5 rounded-xl bg-[#0d1219] hover:bg-rose-500/20 border border-[#1e293b] hover:border-rose-500/50 text-slate-300 hover:text-rose-300 text-xs font-mono font-bold transition">
+            ✕ 닫기
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="overflow-y-auto p-4 sm:p-5 space-y-4 flex-1">
+
+        <!-- Early Breach Warning Banner -->
+        <div id="dca-early-banner" class="hidden rounded-xl border border-rose-500/50 bg-rose-950/40 px-4 py-3 flex items-start gap-3">
+          <span class="text-rose-400 text-base leading-none mt-0.5">⚠️</span>
+          <div class="text-xs">
+            <p class="font-bold text-rose-300" id="dca-early-title">주의: 모든 회차에 진입하기 전에 최대 드로다운 한도를 초과합니다!</p>
+            <p class="text-rose-200/80 mt-0.5" id="dca-early-desc">앞선 회차 물량과 왕복 수수료만으로도 목표 진입가 도달 전 한도에 닿습니다.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          
+          <!-- LEFT COLUMN: Account & General Settings (4 cols) -->
+          <div class="lg:col-span-4 bg-[#11161f] border border-[#1e293b] rounded-2xl p-4 space-y-4">
+            <div class="flex items-center justify-between border-b border-[#1e293b] pb-2.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                계좌 &amp; 리스크 설정
+              </h3>
+              <button type="button" id="dca-btn-reset" class="text-[11px] text-slate-400 hover:text-white underline underline-offset-2">
+                초기화
+              </button>
+            </div>
+
+            <!-- Account Balance -->
+            <div>
+              <label for="dca-input-balance" class="block text-xs font-semibold text-slate-300 mb-1">계좌 총액 (Account Balance)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">$</span>
+                <input type="number" id="dca-input-balance" value="100000" min="1" step="100"
+                  class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl pl-7 pr-3 py-2 text-xs sm:text-sm font-mono font-bold text-white outline-none" />
+              </div>
+            </div>
+
+            <!-- Max Drawdown Limit -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="dca-input-maxdd" class="text-xs font-semibold text-slate-300">최대 드로다운 한도 (Max DD)</label>
+                <div class="inline-flex rounded-lg bg-[#0d1219] p-0.5 border border-[#1e293b]">
+                  <button type="button" id="dca-dd-unit-dollar" class="px-2 py-0.5 text-[11px] font-bold rounded bg-[#06b6d4] text-slate-950">$</button>
+                  <button type="button" id="dca-dd-unit-pct" class="px-2 py-0.5 text-[11px] font-bold rounded text-slate-400 hover:text-white">%</button>
+                </div>
+              </div>
+              <div class="relative">
+                <span id="dca-dd-prefix" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">$</span>
+                <input type="number" id="dca-input-maxdd" value="3000" min="1" step="10"
+                  class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl pl-7 pr-10 py-2 text-xs sm:text-sm font-mono font-bold text-white outline-none" />
+                <span id="dca-dd-suffix" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">%</span>
+              </div>
+              <p id="dca-dd-equiv" class="text-[11px] text-slate-400 mt-1 font-mono">계좌 대비 3.00% ($3,000)</p>
+            </div>
+
+            <!-- Current Price + Quick Fetch Button -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="dca-input-price" class="text-xs font-semibold text-slate-300">현재 가격 (Current Price)</label>
+                <button type="button" id="dca-btn-fetch-price" class="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 underline underline-offset-2">
+                  FF=Cortex 현재가 불러오기
+                </button>
+              </div>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">$</span>
+                <input type="number" id="dca-input-price" value="95000" min="0.0001" step="any"
+                  class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl pl-7 pr-3 py-2 text-xs sm:text-sm font-mono font-bold text-white outline-none" />
+              </div>
+            </div>
+
+            <!-- Position Direction -->
+            <div>
+              <span class="block text-xs font-semibold text-slate-300 mb-1">포지션 방향 (Direction)</span>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="dca-btn-long"
+                  class="py-2 px-3 rounded-xl text-xs font-bold border transition bg-emerald-500/15 border-emerald-500/50 text-emerald-400">
+                  롱 (Long ▲)
+                </button>
+                <button type="button" id="dca-btn-short"
+                  class="py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white">
+                  숏 (Short ▼)
+                </button>
+              </div>
+            </div>
+
+            <!-- CRYPTO PERP SETTINGS -->
+            <div id="dca-crypto-group" class="space-y-3.5 pt-2 border-t border-[#1e293b]">
+              <!-- Leverage -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="dca-input-lev" class="text-xs font-semibold text-slate-300">레버리지 배수 (Leverage)</label>
+                  <span id="dca-lev-hint" class="text-[11px] font-mono text-slate-400">1x = 증거금 100% 규모</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <div class="relative w-20 shrink-0">
+                    <input type="number" id="dca-input-lev" value="1" min="1" max="50" step="1"
+                      class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl pl-2.5 pr-6 py-1.5 text-xs font-mono font-bold text-white outline-none" />
+                    <span class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-[11px]">x</span>
+                  </div>
+                  <div class="grid grid-cols-5 gap-1 flex-1" id="dca-lev-pills">
+                    <button type="button" data-lev="1" class="dca-lev-btn py-1.5 rounded-lg text-[11px] font-mono font-bold bg-[#06b6d4] text-slate-950">1x</button>
+                    <button type="button" data-lev="2" class="dca-lev-btn py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white">2x</button>
+                    <button type="button" data-lev="3" class="dca-lev-btn py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white">3x</button>
+                    <button type="button" data-lev="5" class="dca-lev-btn py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white">5x</button>
+                    <button type="button" data-lev="10" class="dca-lev-btn py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white">10x</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Crypto Round-Trip Fee -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="dca-input-crypto-fee" class="text-xs font-semibold text-slate-300">왕복 수수료율 (Round-trip Fee %)</label>
+                  <span class="text-[10px] text-slate-400">진입+청산 합산</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1 mb-1.5" id="dca-crypto-fee-presets">
+                  <button type="button" data-fee="0.10" class="dca-cfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-cyan-500/20 border border-cyan-500/50 text-cyan-300">
+                    표준 보수적 (0.10%)
+                  </button>
+                  <button type="button" data-fee="0.04" class="dca-cfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white">
+                    Maker (0.04%)
+                  </button>
+                  <button type="button" data-fee="0" class="dca-cfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white">
+                    수수료 제외 (0%)
+                  </button>
+                </div>
+                <div class="relative">
+                  <input type="number" id="dca-input-crypto-fee" value="0.10" min="0" max="5" step="0.01"
+                    class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl pl-3 pr-7 py-1.5 text-xs font-mono font-bold text-white outline-none" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- CME INDEX FUTURES SETTINGS -->
+            <div id="dca-cme-group" class="hidden space-y-3.5 pt-2 border-t border-[#1e293b]">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">종목 선택 (CME 지수 선물)</label>
+                <div class="grid grid-cols-2 gap-1.5" id="dca-cme-inst-grid">
+                  <button type="button" data-sym="MNQ" data-mult="2" data-price="21500" data-fee="1.20"
+                    class="dca-cme-inst py-1.5 px-2.5 rounded-xl text-xs font-bold border text-left transition bg-cyan-500/20 border-cyan-500/50 text-cyan-300">
+                    <div class="flex justify-between"><span>MNQ</span><span class="font-mono text-[10px]">$2/pt</span></div>
+                    <div class="text-[10px] font-normal text-slate-400">Micro Nasdaq</div>
+                  </button>
+                  <button type="button" data-sym="NQ" data-mult="20" data-price="21500" data-fee="4.50"
+                    class="dca-cme-inst py-1.5 px-2.5 rounded-xl text-xs font-bold border text-left transition bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white">
+                    <div class="flex justify-between"><span>NQ</span><span class="font-mono text-[10px]">$20/pt</span></div>
+                    <div class="text-[10px] font-normal text-slate-500">E-mini Nasdaq</div>
+                  </button>
+                  <button type="button" data-sym="MES" data-mult="5" data-price="6050" data-fee="1.20"
+                    class="dca-cme-inst py-1.5 px-2.5 rounded-xl text-xs font-bold border text-left transition bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white">
+                    <div class="flex justify-between"><span>MES</span><span class="font-mono text-[10px]">$5/pt</span></div>
+                    <div class="text-[10px] font-normal text-slate-500">Micro S&amp;P 500</div>
+                  </button>
+                  <button type="button" data-sym="ES" data-mult="50" data-price="6050" data-fee="4.50"
+                    class="dca-cme-inst py-1.5 px-2.5 rounded-xl text-xs font-bold border text-left transition bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white">
+                    <div class="flex justify-between"><span>ES</span><span class="font-mono text-[10px]">$50/pt</span></div>
+                    <div class="text-[10px] font-normal text-slate-500">E-mini S&amp;P 500</div>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="dca-input-cme-fee" class="text-xs font-semibold text-slate-300">계약당 왕복 수수료 ($ / 계약)</label>
+                  <span class="text-[10px] text-slate-400">진입+청산 합산</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1 mb-1.5" id="dca-cme-fee-presets">
+                  <button type="button" data-fee="1.20" class="dca-mfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-cyan-500/20 border border-cyan-500/50 text-cyan-300">
+                    MNQ/MES ($1.20)
+                  </button>
+                  <button type="button" data-fee="4.50" class="dca-mfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white">
+                    NQ/ES ($4.50)
+                  </button>
+                  <button type="button" data-fee="0" class="dca-mfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white">
+                    수수료 제외 ($0)
+                  </button>
+                </div>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">$</span>
+                  <input type="number" id="dca-input-cme-fee" value="1.20" min="0" max="100" step="0.05"
+                    class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl pl-7 pr-14 py-1.5 text-xs font-mono font-bold text-white outline-none" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-[10px]">/ 계약</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Entries Count & Interval -->
+            <div class="space-y-3 pt-2 border-t border-[#1e293b]">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="dca-input-entries" class="text-xs font-semibold text-slate-300">DCA 진입 횟수 (Entries)</label>
+                  <span class="text-xs font-mono font-bold text-amber-300"><span id="dca-entries-label">4</span>회 분할</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <input type="range" id="dca-range-entries" min="1" max="10" value="4"
+                    class="w-full accent-amber-400 cursor-pointer h-1.5 bg-[#0d1219] rounded-lg" />
+                  <input type="number" id="dca-input-entries" value="4" min="1" max="10"
+                    class="w-14 bg-[#0d1219] border border-[#1e293b] rounded-lg py-1 px-2 text-center text-xs font-mono font-bold text-white outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="dca-input-interval" class="text-xs font-semibold text-slate-300">기본 진입 간격 (현재가 대비 %)</label>
+                  <span id="dca-interval-pts-hint" class="text-[10px] font-mono text-slate-400"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <div class="relative flex-1">
+                    <input type="number" id="dca-input-interval" value="1.5" min="0.05" max="50" step="0.1"
+                      class="w-full bg-[#0d1219] border border-[#1e293b] focus:border-[#06b6d4] rounded-xl pl-3 pr-7 py-1.5 text-xs font-mono font-bold text-white outline-none" />
+                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 font-mono text-xs">%</span>
+                  </div>
+                  <button type="button" id="dca-btn-apply-interval"
+                    class="px-3 py-1.5 rounded-xl bg-[#0d1219] hover:bg-slate-800 border border-[#1e293b] text-xs font-semibold text-slate-200 transition shrink-0">
+                    간격 일괄 적용
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: KPIs, Presets, Map & Table (8 cols) -->
+          <div class="lg:col-span-8 space-y-4">
+            
+            <!-- Top 4 KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="bg-[#11161f] border border-[#1e293b] rounded-2xl p-3">
+                <div class="text-[11px] font-medium text-slate-400 flex items-center justify-between">
+                  <span>최종 평균 진입가</span>
+                  <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                </div>
+                <div id="dca-kpi-avg" class="text-sm sm:text-base font-mono font-extrabold text-amber-300 mt-1">$92,894.15</div>
+                <div id="dca-kpi-avg-sub" class="text-[10px] font-mono text-slate-400 mt-0.5">현재가 대비 -2.22%</div>
+              </div>
+
+              <div class="bg-[#11161f] border border-rose-500/40 rounded-2xl p-3">
+                <div class="text-[11px] font-semibold text-rose-300 flex items-center justify-between">
+                  <span>드로다운 한도 도달가</span>
+                  <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                </div>
+                <div id="dca-kpi-breach" class="text-sm sm:text-base font-mono font-extrabold text-rose-400 mt-1">$79,044.15</div>
+                <div id="dca-kpi-breach-sub" class="text-[10px] font-mono text-rose-300/80 mt-0.5">현재가 대비 -16.80%</div>
+              </div>
+
+              <div class="bg-[#11161f] border border-[#1e293b] rounded-2xl p-3">
+                <div id="dca-kpi-size-label" class="text-[11px] font-medium text-slate-400">총 포지션 규모</div>
+                <div id="dca-kpi-size" class="text-sm sm:text-base font-mono font-extrabold text-white mt-1">$20,000</div>
+                <div id="dca-kpi-size-sub" class="text-[10px] font-mono text-slate-400 mt-0.5">총 마진 $20,000 (20%)</div>
+              </div>
+
+              <div class="bg-[#11161f] border border-[#1e293b] rounded-2xl p-3">
+                <div class="text-[11px] font-medium text-slate-400">예상 왕복 수수료</div>
+                <div id="dca-kpi-fee" class="text-sm sm:text-base font-mono font-extrabold text-cyan-300 mt-1">-$20.00</div>
+                <div id="dca-kpi-fee-sub" class="text-[10px] font-mono text-emerald-400 mt-0.5">수수료 차감 후 한도 $2,980</div>
+              </div>
+            </div>
+
+            <!-- Recommended DCA Strategy Presets -->
+            <div class="bg-[#11161f] border border-[#1e293b] rounded-2xl p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5">
+                <h3 class="text-xs font-bold text-white">추천 DCA 전략 프리셋</h3>
+                <span class="text-[10px] text-slate-400">클릭 시 회차별 간격과 비중(또는 계약 수)이 자동 세팅됩니다</span>
+              </div>
+              <div class="grid grid-cols-2 xl:grid-cols-4 gap-2" id="dca-preset-grid">
+                <button type="button" data-preset="equal" class="dca-preset-card text-left p-2.5 rounded-xl border transition bg-cyan-500/15 border-cyan-500/50">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[11px] font-bold text-white">균등 분할 (1:1:1:1)</span>
+                    <span class="text-[10px] font-mono text-cyan-300">1.5%</span>
+                  </div>
+                  <p id="dca-pdesc-equal" class="text-[10px] font-mono text-slate-400 mt-0.5">5% / 5% / 5% / 5%</p>
+                </button>
+                <button type="button" data-preset="martingale" class="dca-preset-card text-left p-2.5 rounded-xl border transition bg-[#0d1219] border-[#1e293b] hover:border-slate-700">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[11px] font-bold text-slate-200">점진적 물타기 (1:2:3:4)</span>
+                    <span class="text-[10px] font-mono text-slate-400">1.5%</span>
+                  </div>
+                  <p id="dca-pdesc-martingale" class="text-[10px] font-mono text-slate-400 mt-0.5">2% / 4% / 6% / 8%</p>
+                </button>
+                <button type="button" data-preset="conservative" class="dca-preset-card text-left p-2.5 rounded-xl border transition bg-[#0d1219] border-[#1e293b] hover:border-slate-700">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[11px] font-bold text-slate-200">보수적 탐색형 (2-2-4-6)</span>
+                    <span class="text-[10px] font-mono text-slate-400">1.0%</span>
+                  </div>
+                  <p id="dca-pdesc-conservative" class="text-[10px] font-mono text-slate-400 mt-0.5">2% / 2% / 4% / 6%</p>
+                </button>
+                <button type="button" data-preset="wide" class="dca-preset-card text-left p-2.5 rounded-xl border transition bg-[#0d1219] border-[#1e293b] hover:border-slate-700">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[11px] font-bold text-slate-200">급락 방어 와이드 (3-3-6-8)</span>
+                    <span class="text-[10px] font-mono text-slate-400">2.5%</span>
+                  </div>
+                  <p id="dca-pdesc-wide" class="text-[10px] font-mono text-slate-400 mt-0.5">3% / 3% / 6% / 8%</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Visual Price Range & Drawdown Limit Map -->
+            <div class="bg-[#11161f] border border-[#1e293b] rounded-2xl p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 class="text-xs font-bold text-white">가격 구간 &amp; 드로다운 한도 위치 맵</h3>
+                <div class="flex flex-wrap items-center gap-3 text-[10px] text-slate-300">
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>현재가</span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-400"></span>DCA 진입가</span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>최종 평단가</span>
+                  <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>드로다운 한도</span>
+                </div>
+              </div>
+              <div class="relative pt-7 pb-8 px-4 select-none">
+                <div class="h-2 w-full rounded-full bg-slate-800 relative">
+                  <div id="dca-map-span" class="absolute top-0 h-full rounded-full bg-gradient-to-r from-rose-500/40 via-amber-400/30 to-emerald-500/40 transition-all duration-200"></div>
+                  <div id="dca-map-markers" class="absolute inset-0"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Per-Entry Table -->
+            <div class="bg-[#11161f] border border-[#1e293b] rounded-2xl p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                  <span class="px-2 py-1 rounded-lg bg-[#0d1219] border border-[#1e293b] text-slate-300">
+                    <span id="dca-chip-alloc-lbl">총 투입 비중</span>: <strong id="dca-chip-alloc-val" class="text-white">20.0%</strong>
+                  </span>
+                  <span class="px-2 py-1 rounded-lg bg-[#0d1219] border border-[#1e293b] text-slate-300">
+                    <span id="dca-chip-margin-lbl">총 투입 마진</span>: <strong id="dca-chip-margin-val" class="text-white">$20,000</strong>
+                  </span>
+                  <span class="px-2 py-1 rounded-lg bg-[#0d1219] border border-[#1e293b] text-slate-300">
+                    최대 허용 손실: <strong id="dca-chip-maxdd-val" class="text-rose-400">$3,000</strong>
+                  </span>
+                  <span class="px-2 py-1 rounded-lg bg-[#0d1219] border border-[#1e293b] text-slate-300">
+                    총 왕복 수수료: <strong id="dca-chip-fee-val" class="text-cyan-400">$20.00</strong>
+                  </span>
+                  <span class="px-2 py-1 rounded-lg bg-[#0d1219] border border-[#1e293b] text-slate-300">
+                    마지막 진입 시 남은 버퍼: <strong id="dca-chip-buf-val" class="text-emerald-400">$2,525</strong>
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <div id="dca-unit-toggle" class="inline-flex rounded-lg bg-[#0d1219] p-0.5 border border-[#1e293b]">
+                    <button type="button" data-unit="pct" class="dca-unit-btn px-2 py-1 rounded text-[11px] font-bold bg-[#06b6d4] text-slate-950">계좌 %</button>
+                    <button type="button" data-unit="margin" class="dca-unit-btn px-2 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white">마진 $</button>
+                    <button type="button" data-unit="notional" class="dca-unit-btn px-2 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white">포지션 $</button>
+                  </div>
+                  <button type="button" id="dca-btn-add-step"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold transition">
+                    + 회차 추가
+                  </button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto rounded-xl border border-[#1e293b]">
+                <table class="w-full text-left border-collapse min-w-[900px]">
+                  <thead>
+                    <tr class="bg-[#0d1219] border-b border-[#1e293b] text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                      <th class="py-2.5 px-2.5 text-center w-14">회차</th>
+                      <th class="py-2.5 px-2.5 w-40">진입 가격 ($) <span class="text-cyan-400 font-normal">(직접입력)</span></th>
+                      <th class="py-2.5 px-2.5 w-24">현재가 대비 (%)</th>
+                      <th class="py-2.5 px-2.5 w-28" id="dca-th-alloc">투입 비중 (%)</th>
+                      <th class="py-2.5 px-2.5 text-right" id="dca-th-size">마진 / 포지션 규모</th>
+                      <th class="py-2.5 px-2.5 text-right" id="dca-th-qty">수량 (Qty)</th>
+                      <th class="py-2.5 px-2.5 text-right">누적 평단가 ($)</th>
+                      <th class="py-2.5 px-2.5 text-right">도달 시 미실현 손익</th>
+                      <th class="py-2.5 px-2.5 text-right">남은 DD 버퍼</th>
+                      <th class="py-2.5 px-2.5 text-center w-24">상태 / 삭제</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dca-table-body" class="divide-y divide-[#1e293b]/70 text-xs font-mono"></tbody>
+                </table>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-2">
+                💡 진입 가격을 직접 입력하면 <strong class="text-amber-300">📌 지정가 고정</strong> 상태가 되어 현재가가 바뀌어도 해당 가격이 유지됩니다. 핀 아이콘을 다시 누르면 % 간격 자동 계산으로 복귀합니다.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- SIMPLE TRADINGVIEW CONNECT MODAL -->
   <div id="webhook-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -736,7 +1175,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       for (let i = 2; i < bars.length; i++) {
         const trendUp = bars[i].c > ema55[i] && ema21[i] > ema55[i];
         const trendDown = bars[i].c < ema55[i] && ema21[i] < ema55[i];
-        // Pullback-in-Trend Confluence: WaveTrend momentum curl in direction of dominant EMA55 trend + Money Flow
         if (wt1[i - 1] <= wt2[i - 1] && wt1[i] > wt2[i] && wt1[i] < -5 && trendUp && mfi[i] > 1) {
           dots[i] = 'BUY';
         } else if (wt1[i - 1] >= wt2[i - 1] && wt1[i] < wt2[i] && wt1[i] > 5 && trendDown && mfi[i] < -1) {
@@ -767,7 +1205,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       const direction = score >= 0 ? 'Long' : 'Short';
       const isLong = direction === 'Long';
 
-      // Historical win-rate check using Pullback-in-Trend Confluence + Structural 2.4x ATR Stop
       const lookahead = 42;
       let matches = 0, wins = 0;
       for (let k = 55; k < i - lookahead; k++) {
@@ -1246,7 +1683,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       canvas.height = Math.floor(height * dpr);
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
-      // Clear background
       ctx.fillStyle = '#090d12';
       ctx.fillRect(0, 0, width, height);
 
@@ -1353,9 +1789,953 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       }
     }
 
+    // =========================================================================
+    // DCA DRAWDOWN LIMIT & POSITION CALCULATOR ENGINE (ISOLATED STATE)
+    // =========================================================================
+    const dcaState = {
+      initialized: false,
+      marketMode: 'crypto', // 'crypto' | 'cme'
+      balance: 100000,
+      ddUnit: 'dollar', // 'dollar' | 'percent'
+      ddDollar: 3000,
+      ddPercent: 3.0,
+      currentPrice: 95000,
+      direction: 'long', // 'long' | 'short'
+
+      // Crypto Perp
+      leverage: 1,
+      cryptoFeePct: 0.10,
+      cryptoInputUnit: 'pct', // 'pct' | 'margin' | 'notional'
+
+      // CME Index Futures
+      cmeSymbol: 'MNQ',
+      cmeMultiplier: 2,
+      cmeFeePerContract: 1.20,
+
+      // Steps
+      intervalPct: 1.5,
+      steps: [
+        { distPct: 0, customPrice: null, pinned: false, allocPct: 5, contracts: 1 },
+        { distPct: 1.5, customPrice: null, pinned: false, allocPct: 5, contracts: 1 },
+        { distPct: 3.0, customPrice: null, pinned: false, allocPct: 5, contracts: 1 },
+        { distPct: 4.5, customPrice: null, pinned: false, allocPct: 5, contracts: 1 }
+      ]
+    };
+
+    function toggleDcaCalcModal(show) {
+      const modal = document.getElementById('dca-calc-modal');
+      if (!modal) return;
+      modal.classList.toggle('hidden', !show);
+      modal.classList.toggle('flex', show);
+
+      if (show) {
+        if (!dcaState.initialized) {
+          dcaState.initialized = true;
+          syncDcaFromCortex(false);
+        } else {
+          dcaRecalculateAndRender();
+        }
+      }
+    }
+
+    function syncDcaFromCortex(notify = true) {
+      if (state.livePrice > 0 && dcaState.marketMode === 'crypto') {
+        dcaState.currentPrice = state.livePrice;
+        document.getElementById('dca-input-price').value = dcaFormatRawPrice(state.livePrice);
+      }
+      if (state.equity > 0) {
+        dcaState.balance = state.equity;
+        document.getElementById('dca-input-balance').value = state.equity;
+        if (dcaState.ddUnit === 'percent') {
+          dcaState.ddDollar = dcaState.balance * (dcaState.ddPercent / 100);
+        } else {
+          dcaState.ddPercent = (dcaState.ddDollar / dcaState.balance) * 100;
+        }
+      }
+      if (state.activePlan && state.activePlan.direction) {
+        dcaSetDirection(state.activePlan.direction === 'Short' ? 'short' : 'long', false);
+      }
+      // Unpin prices when syncing to fresh live price
+      dcaState.steps.forEach(s => { s.pinned = false; s.customPrice = null; });
+      dcaUpdateDDHelper();
+      dcaRecalculateAndRender();
+      if (notify) {
+        showToast(`Synced ${state.asset} ($${dcaFormatRawPrice(dcaState.currentPrice)}) & Account ($${dcaState.balance.toLocaleString()})`);
+      }
+    }
+
+    function dcaFormatPrice(val) {
+      if (!isFinite(val) || val <= 0) return '$0.00';
+      if (val >= 1000) return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val >= 1) return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+      return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 4, maximumFractionDigits: 6 });
+    }
+
+    function dcaFormatRawPrice(val) {
+      if (!isFinite(val) || val <= 0) return '0';
+      if (val >= 100) return Number(val.toFixed(2)).toString();
+      if (val >= 1) return Number(val.toFixed(4)).toString();
+      return Number(val.toFixed(6)).toString();
+    }
+
+    function dcaFormatUSD(val, showPlus = false) {
+      if (!isFinite(val)) return '$0.00';
+      const abs = Math.abs(val);
+      const sign = val < 0 ? '-' : (showPlus && val > 0 ? '+' : '');
+      if (abs >= 1000) return sign + '$' + abs.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+      return sign + '$' + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function dcaGetMaxDDDollar() {
+      return dcaState.ddUnit === 'dollar'
+        ? Math.max(0, dcaState.ddDollar)
+        : Math.max(0, dcaState.balance * (dcaState.ddPercent / 100));
+    }
+
+    function dcaUpdateDDHelper() {
+      const ddDollar = dcaGetMaxDDDollar();
+      const ddPct = dcaState.balance > 0 ? (ddDollar / dcaState.balance) * 100 : 0;
+      const el = document.getElementById('dca-dd-equiv');
+      if (el) {
+        el.textContent = dcaState.ddUnit === 'dollar'
+          ? `계좌 대비 ${ddPct.toFixed(2)}% (${dcaFormatUSD(ddDollar)})`
+          : `금액 환산 ${dcaFormatUSD(ddDollar)} (계좌 대비 ${ddPct.toFixed(2)}%)`;
+      }
+    }
+
+    function dcaSetMarketMode(mode) {
+      dcaState.marketMode = mode;
+      const isCrypto = mode === 'crypto';
+
+      document.getElementById('dca-btn-mode-crypto').className = isCrypto
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[#06b6d4] text-slate-950'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+
+      document.getElementById('dca-btn-mode-cme').className = !isCrypto
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[#06b6d4] text-slate-950'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-400 hover:text-white';
+
+      document.getElementById('dca-header-badge').textContent = isCrypto ? '크립토 퍼프' : `CME 선물 (${dcaState.cmeSymbol})`;
+      document.getElementById('dca-crypto-group').classList.toggle('hidden', !isCrypto);
+      document.getElementById('dca-cme-group').classList.toggle('hidden', isCrypto);
+      document.getElementById('dca-unit-toggle').classList.toggle('hidden', !isCrypto);
+
+      dcaState.steps.forEach(s => { s.pinned = false; s.customPrice = null; });
+
+      if (isCrypto) {
+        const px = state.livePrice > 0 ? state.livePrice : 95000;
+        dcaState.currentPrice = px;
+        document.getElementById('dca-input-price').value = dcaFormatRawPrice(px);
+        document.getElementById('dca-pdesc-equal').textContent = '5% / 5% / 5% / 5%';
+        document.getElementById('dca-pdesc-martingale').textContent = '2% / 4% / 6% / 8%';
+        document.getElementById('dca-pdesc-conservative').textContent = '2% / 2% / 4% / 6%';
+        document.getElementById('dca-pdesc-wide').textContent = '3% / 3% / 6% / 8%';
+      } else {
+        const defP = (dcaState.cmeSymbol === 'MES' || dcaState.cmeSymbol === 'ES') ? 6050 : 21500;
+        dcaState.currentPrice = defP;
+        document.getElementById('dca-input-price').value = defP;
+        document.getElementById('dca-pdesc-equal').textContent = '1 / 1 / 1 / 1 계약';
+        document.getElementById('dca-pdesc-martingale').textContent = '1 / 2 / 3 / 4 계약';
+        document.getElementById('dca-pdesc-conservative').textContent = '1 / 1 / 2 / 3 계약';
+        document.getElementById('dca-pdesc-wide').textContent = '1 / 1 / 2 / 2 계약';
+      }
+
+      dcaRecalculateAndRender();
+    }
+
+    function dcaSetDirection(dir, render = true) {
+      dcaState.direction = dir;
+      const isLong = dir === 'long';
+      document.getElementById('dca-btn-long').className = isLong
+        ? 'py-2 px-3 rounded-xl text-xs font-bold border transition bg-emerald-500/15 border-emerald-500/50 text-emerald-400'
+        : 'py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white';
+      document.getElementById('dca-btn-short').className = !isLong
+        ? 'py-2 px-3 rounded-xl text-xs font-bold border transition bg-rose-500/15 border-rose-500/50 text-rose-400'
+        : 'py-2 px-3 rounded-xl text-xs font-bold border transition bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white';
+      if (render) dcaRecalculateAndRender();
+    }
+
+    function dcaComputeSimulation() {
+      const isCrypto = dcaState.marketMode === 'crypto';
+      const isLong = dcaState.direction === 'long';
+      const curPrice = Math.max(0.000001, dcaState.currentPrice);
+      const maxDD = dcaGetMaxDDDollar();
+
+      let cumQty = 0;
+      let cumCostBasis = 0;
+      let cumNotional = 0;
+      let cumMargin = 0;
+      let cumContracts = 0;
+      let cumFee = 0;
+
+      let breachStepIndex = -1;
+      let earlyBreachPrice = null;
+
+      const rows = dcaState.steps.map((step, idx) => {
+        let entryPrice;
+        let distPct;
+
+        if (step.pinned && step.customPrice !== null && step.customPrice > 0) {
+          entryPrice = step.customPrice;
+          distPct = isLong
+            ? ((curPrice - entryPrice) / curPrice) * 100
+            : ((entryPrice - curPrice) / curPrice) * 100;
+          step.distPct = Number(distPct.toFixed(2));
+        } else {
+          distPct = step.distPct;
+          entryPrice = isLong
+            ? curPrice * (1 - distPct / 100)
+            : curPrice * (1 + distPct / 100);
+          entryPrice = Math.max(0.000001, entryPrice);
+        }
+
+        // Check if reaching this entry price already breaches Max DD with prior holdings
+        let priorUnrealizedPnL = 0;
+        if (cumQty > 0) {
+          const priorAvg = cumCostBasis / cumQty;
+          if (isCrypto) {
+            priorUnrealizedPnL = isLong
+              ? (entryPrice - priorAvg) * cumQty
+              : (priorAvg - entryPrice) * cumQty;
+          } else {
+            priorUnrealizedPnL = isLong
+              ? (entryPrice - priorAvg) * cumQty * dcaState.cmeMultiplier
+              : (priorAvg - entryPrice) * cumQty * dcaState.cmeMultiplier;
+          }
+        }
+
+        const priorTotalLoss = -priorUnrealizedPnL + cumFee;
+        if (breachStepIndex === -1 && cumQty > 0 && priorTotalLoss >= maxDD) {
+          breachStepIndex = idx;
+          const priorAvg = cumCostBasis / cumQty;
+          const remainingRoom = Math.max(0, maxDD - cumFee);
+          if (isCrypto) {
+            const moveAllowed = remainingRoom / cumQty;
+            earlyBreachPrice = isLong ? priorAvg - moveAllowed : priorAvg + moveAllowed;
+          } else {
+            const ptsAllowed = remainingRoom / (cumQty * dcaState.cmeMultiplier);
+            earlyBreachPrice = isLong ? priorAvg - ptsAllowed : priorAvg + ptsAllowed;
+          }
+        }
+
+        let stepMargin = 0;
+        let stepNotional = 0;
+        let stepQty = 0;
+        let stepFee = 0;
+
+        if (isCrypto) {
+          stepMargin = dcaState.balance * (step.allocPct / 100);
+          stepNotional = stepMargin * dcaState.leverage;
+          stepQty = stepNotional / entryPrice;
+          stepFee = stepNotional * (dcaState.cryptoFeePct / 100);
+        } else {
+          const contracts = Math.max(0, step.contracts);
+          stepQty = contracts;
+          stepNotional = contracts * entryPrice * dcaState.cmeMultiplier;
+          stepMargin = stepNotional;
+          stepFee = contracts * dcaState.cmeFeePerContract;
+        }
+
+        cumQty += stepQty;
+        cumCostBasis += entryPrice * stepQty;
+        cumNotional += stepNotional;
+        cumMargin += stepMargin;
+        cumContracts += isCrypto ? 0 : stepQty;
+        cumFee += stepFee;
+
+        const avgPriceAfter = cumQty > 0 ? cumCostBasis / cumQty : entryPrice;
+
+        let unrealizedAtStep = 0;
+        if (cumQty > 0) {
+          if (isCrypto) {
+            unrealizedAtStep = isLong
+              ? (entryPrice - avgPriceAfter) * cumQty
+              : (avgPriceAfter - entryPrice) * cumQty;
+          } else {
+            unrealizedAtStep = isLong
+              ? (entryPrice - avgPriceAfter) * cumQty * dcaState.cmeMultiplier
+              : (avgPriceAfter - entryPrice) * cumQty * dcaState.cmeMultiplier;
+          }
+        }
+
+        const netPnLAtStep = unrealizedAtStep - cumFee;
+        const remainingBuffer = maxDD + netPnLAtStep;
+        const isBreached = remainingBuffer <= 0 || (breachStepIndex !== -1 && idx >= breachStepIndex);
+
+        return {
+          index: idx,
+          stepNum: idx + 1,
+          entryPrice,
+          distPct,
+          pinned: step.pinned,
+          allocPct: step.allocPct,
+          contracts: step.contracts,
+          stepMargin,
+          stepNotional,
+          stepQty,
+          stepFee,
+          cumQty,
+          avgPriceAfter,
+          netPnLAtStep,
+          remainingBuffer,
+          isBreached
+        };
+      });
+
+      const finalAvgPrice = cumQty > 0 ? cumCostBasis / cumQty : curPrice;
+      const netLossBudgetAfterFees = maxDD - cumFee;
+      let finalBreachPrice;
+
+      if (earlyBreachPrice !== null) {
+        finalBreachPrice = Math.max(0, earlyBreachPrice);
+      } else if (cumQty <= 0) {
+        finalBreachPrice = isLong ? 0 : curPrice * 2;
+      } else if (isCrypto) {
+        const allowedDrop = netLossBudgetAfterFees / cumQty;
+        finalBreachPrice = isLong
+          ? Math.max(0, finalAvgPrice - allowedDrop)
+          : finalAvgPrice + allowedDrop;
+      } else {
+        const allowedPts = netLossBudgetAfterFees / (cumQty * dcaState.cmeMultiplier);
+        finalBreachPrice = isLong
+          ? Math.max(0, finalAvgPrice - allowedPts)
+          : finalAvgPrice + allowedPts;
+      }
+
+      const totalAllocPct = dcaState.steps.reduce((acc, s) => acc + s.allocPct, 0);
+      const lastRow = rows[rows.length - 1];
+
+      return {
+        rows,
+        finalAvgPrice,
+        finalBreachPrice,
+        earlyBreachStepNum: breachStepIndex !== -1 ? breachStepIndex + 1 : null,
+        cumNotional,
+        cumMargin,
+        cumQty,
+        cumContracts,
+        cumFee,
+        totalAllocPct,
+        maxDD,
+        lastRemainingBuffer: lastRow ? lastRow.remainingBuffer : maxDD
+      };
+    }
+
+    function dcaRenderMap(sim) {
+      const curPrice = dcaState.currentPrice;
+      const avgPrice = sim.finalAvgPrice;
+      const breachPrice = sim.finalBreachPrice;
+      const entryPrices = sim.rows.map(r => r.entryPrice);
+
+      const allPrices = [curPrice, avgPrice, breachPrice, ...entryPrices].filter(p => isFinite(p) && p >= 0);
+      let minP = Math.min(...allPrices);
+      let maxP = Math.max(...allPrices);
+
+      if (maxP - minP < curPrice * 0.002) {
+        const pad = curPrice * 0.01 || 10;
+        minP = Math.max(0, minP - pad);
+        maxP = maxP + pad;
+      }
+
+      const range = maxP - minP;
+      const toPercent = (price) => Math.max(2, Math.min(98, ((price - minP) / range) * 100));
+
+      const curPct = toPercent(curPrice);
+      const avgPct = toPercent(avgPrice);
+      const breachPct = toPercent(breachPrice);
+
+      const leftEdge = Math.min(curPct, avgPct, breachPct, ...entryPrices.map(toPercent));
+      const rightEdge = Math.max(curPct, avgPct, breachPct, ...entryPrices.map(toPercent));
+      const spanEl = document.getElementById('dca-map-span');
+      spanEl.style.left = `${leftEdge}%`;
+      spanEl.style.width = `${Math.max(2, rightEdge - leftEdge)}%`;
+
+      let html = '';
+      sim.rows.forEach((r, idx) => {
+        if (idx === 0 && Math.abs(r.entryPrice - curPrice) < curPrice * 0.0005) return;
+        const pos = toPercent(r.entryPrice);
+        html += `
+          <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center z-10" style="left: ${pos}%;">
+            <span class="mb-1 px-1.5 py-0.5 rounded bg-[#090d12] border border-blue-500/40 text-[9px] font-mono font-bold text-blue-300 whitespace-nowrap">${r.stepNum}차</span>
+            <div class="w-2.5 h-2.5 rounded-full bg-blue-400 ring-2 ring-[#11161f]"></div>
+          </div>
+        `;
+      });
+
+      // Yellow Final Avg
+      html += `
+        <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center z-20" style="left: ${avgPct}%;">
+          <div class="w-3 h-3 rounded-full bg-amber-400 ring-2 ring-[#11161f] mt-3.5"></div>
+          <span class="mt-1 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-[9px] font-mono font-bold text-amber-300 whitespace-nowrap">평단 ${dcaFormatPrice(avgPrice)}</span>
+        </div>
+      `;
+
+      // Green Current Price
+      html += `
+        <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center z-20" style="left: ${curPct}%;">
+          <span class="mb-1 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-[9px] font-mono font-bold text-emerald-300 whitespace-nowrap">현재 ${dcaFormatPrice(curPrice)}</span>
+          <div class="w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#11161f]"></div>
+        </div>
+      `;
+
+      // Red Breach Limit
+      html += `
+        <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex flex-col items-center z-30" style="left: ${breachPct}%;">
+          <span class="mb-1 px-2 py-0.5 rounded bg-rose-600 text-[9px] font-mono font-bold text-white whitespace-nowrap shadow">한도 ${dcaFormatPrice(breachPrice)}</span>
+          <div class="w-3.5 h-3.5 rounded-full bg-rose-500 ring-4 ring-rose-500/30"></div>
+        </div>
+      `;
+
+      document.getElementById('dca-map-markers').innerHTML = html;
+    }
+
+    function dcaGetAllocInputVal(row) {
+      if (dcaState.marketMode === 'cme') return row.contracts;
+      if (dcaState.cryptoInputUnit === 'pct') return Number(row.allocPct.toFixed(2));
+      if (dcaState.cryptoInputUnit === 'margin') return Number((dcaState.balance * (row.allocPct / 100)).toFixed(2));
+      return Number((dcaState.balance * (row.allocPct / 100) * dcaState.leverage).toFixed(2));
+    }
+
+    function dcaRecalculateAndRender(skipFocusKey = null) {
+      const isCrypto = dcaState.marketMode === 'crypto';
+      const sim = dcaComputeSimulation();
+      const curPrice = dcaState.currentPrice;
+
+      // Points helper for CME interval
+      const ptsHint = document.getElementById('dca-interval-pts-hint');
+      if (ptsHint) {
+        ptsHint.textContent = !isCrypto ? `≈ ${(curPrice * (dcaState.intervalPct / 100)).toFixed(1)} pts` : '';
+      }
+
+      // Early breach banner
+      const banner = document.getElementById('dca-early-banner');
+      if (sim.earlyBreachStepNum !== null) {
+        banner.classList.remove('hidden');
+        document.getElementById('dca-early-title').textContent = `주의: ${sim.earlyBreachStepNum}회차 진입 가격에 도달하기 전에 최대 드로다운 한도(${dcaFormatUSD(sim.maxDD)})가 초과됩니다!`;
+        document.getElementById('dca-early-desc').textContent = `${sim.earlyBreachStepNum - 1}회차까지 보유한 물량과 누적 수수료만으로 ${dcaFormatPrice(sim.finalBreachPrice)}에서 실격/청산 한도에 도달합니다.`;
+      } else if (sim.lastRemainingBuffer <= 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('dca-early-title').textContent = `경고: 마지막 회차 체결 시점의 미실현 손실 + 수수료가 최대 드로다운 한도를 초과합니다!`;
+        document.getElementById('dca-early-desc').textContent = `진입 비중(계약 수)을 줄이거나 진입 간격을 좁혀 드로다운 여유폭을 확보하세요.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Top KPIs
+      document.getElementById('dca-kpi-avg').textContent = dcaFormatPrice(sim.finalAvgPrice);
+      const avgDiffPct = curPrice > 0 ? ((sim.finalAvgPrice - curPrice) / curPrice) * 100 : 0;
+      document.getElementById('dca-kpi-avg-sub').textContent = `현재가 대비 ${avgDiffPct >= 0 ? '+' : ''}${avgDiffPct.toFixed(2)}%`;
+
+      document.getElementById('dca-kpi-breach').textContent = dcaFormatPrice(sim.finalBreachPrice);
+      const breachDiffPct = curPrice > 0 ? ((sim.finalBreachPrice - curPrice) / curPrice) * 100 : 0;
+      const breachPts = Math.abs(sim.finalBreachPrice - curPrice);
+      document.getElementById('dca-kpi-breach-sub').textContent = isCrypto
+        ? `현재가 대비 ${breachDiffPct >= 0 ? '+' : ''}${breachDiffPct.toFixed(2)}%`
+        : `현재가 대비 ${breachPts.toFixed(1)} pts (${breachDiffPct >= 0 ? '+' : ''}${breachDiffPct.toFixed(2)}%)`;
+
+      if (isCrypto) {
+        document.getElementById('dca-kpi-size-label').textContent = '총 포지션 규모';
+        document.getElementById('dca-kpi-size').textContent = dcaFormatUSD(sim.cumNotional);
+        document.getElementById('dca-kpi-size-sub').textContent = `총 마진 ${dcaFormatUSD(sim.cumMargin)} (${sim.totalAllocPct.toFixed(1)}%)`;
+      } else {
+        document.getElementById('dca-kpi-size-label').textContent = `총 진입 계약 수 (${dcaState.cmeSymbol})`;
+        document.getElementById('dca-kpi-size').textContent = `${sim.cumContracts} 계약`;
+        document.getElementById('dca-kpi-size-sub').textContent = `명목가치 ${dcaFormatUSD(sim.cumNotional)} ($${dcaState.cmeMultiplier}/pt)`;
+      }
+
+      document.getElementById('dca-kpi-fee').textContent = dcaFormatUSD(-sim.cumFee);
+      document.getElementById('dca-kpi-fee-sub').textContent = `수수료 차감 후 한도 ${dcaFormatUSD(Math.max(0, sim.maxDD - sim.cumFee))}`;
+
+      // Summary Chips & Table Headers
+      if (isCrypto) {
+        document.getElementById('dca-chip-alloc-lbl').textContent = '총 투입 비중';
+        document.getElementById('dca-chip-alloc-val').textContent = `${sim.totalAllocPct.toFixed(1)}%`;
+        document.getElementById('dca-chip-margin-lbl').textContent = '총 투입 마진';
+        document.getElementById('dca-chip-margin-val').textContent = dcaFormatUSD(sim.cumMargin);
+
+        document.getElementById('dca-th-alloc').textContent =
+          dcaState.cryptoInputUnit === 'pct' ? '투입 비중 (%)' :
+          dcaState.cryptoInputUnit === 'margin' ? '투입 마진 ($)' : '포지션 규모 ($)';
+        document.getElementById('dca-th-size').textContent = '마진 / 포지션 규모';
+        document.getElementById('dca-th-qty').textContent = '수량 (Qty)';
+      } else {
+        document.getElementById('dca-chip-alloc-lbl').textContent = '총 계약 수';
+        document.getElementById('dca-chip-alloc-val').textContent = `${sim.cumContracts} 계약`;
+        document.getElementById('dca-chip-margin-lbl').textContent = '총 명목가치';
+        document.getElementById('dca-chip-margin-val').textContent = dcaFormatUSD(sim.cumNotional);
+
+        document.getElementById('dca-th-alloc').textContent = '계약 수 (Contracts)';
+        document.getElementById('dca-th-size').textContent = '명목가치 ($)';
+        document.getElementById('dca-th-qty').textContent = '누적 계약';
+      }
+
+      document.getElementById('dca-chip-maxdd-val').textContent = dcaFormatUSD(sim.maxDD);
+      document.getElementById('dca-chip-fee-val').textContent = dcaFormatUSD(sim.cumFee);
+      const bufChip = document.getElementById('dca-chip-buf-val');
+      bufChip.textContent = dcaFormatUSD(sim.lastRemainingBuffer);
+      bufChip.className = sim.lastRemainingBuffer > 0 ? 'text-emerald-400' : 'text-rose-400';
+
+      dcaRenderMap(sim);
+
+      const tbody = document.getElementById('dca-table-body');
+      if (skipFocusKey && tbody.children.length === sim.rows.length) {
+        dcaUpdateTableInPlace(sim.rows, skipFocusKey);
+      } else {
+        dcaBuildTableRows(sim.rows);
+      }
+    }
+
+    function dcaBuildTableRows(rows) {
+      const isCrypto = dcaState.marketMode === 'crypto';
+      const canDelete = rows.length > 1;
+      const tbody = document.getElementById('dca-table-body');
+
+      tbody.innerHTML = rows.map(row => {
+        const allocVal = dcaGetAllocInputVal(row);
+        const sizeHtml = isCrypto
+          ? `<span class="text-white font-semibold">${dcaFormatUSD(row.stepNotional)}</span> <span class="text-[10px] text-slate-400">(마진 ${dcaFormatUSD(row.stepMargin)})</span>`
+          : `<span class="text-white font-semibold">${dcaFormatUSD(row.stepNotional)}</span> <span class="text-[10px] text-slate-400">(${row.contracts}계약)</span>`;
+        const qtyHtml = isCrypto ? row.stepQty.toFixed(5) : `${row.cumQty} 계약`;
+        const pnlCol = row.netPnLAtStep >= 0 ? 'text-slate-300' : 'text-rose-400';
+        const bufCol = row.remainingBuffer > 0 ? 'text-emerald-400' : 'text-rose-400';
+        const statusHtml = row.isBreached
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">한도 초과!</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">안전</span>`;
+        const pinCls = row.pinned
+          ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
+          : 'bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white';
+
+        return `
+          <tr class="${row.isBreached ? 'bg-rose-950/20' : 'hover:bg-slate-800/30'} transition">
+            <td class="py-2 px-2.5 text-center">
+              <span class="inline-block px-2 py-0.5 rounded bg-[#0d1219] border border-[#1e293b] text-slate-200 font-bold text-[11px]">${row.stepNum}회차</span>
+            </td>
+            <td class="py-2 px-2.5">
+              <div class="flex items-center gap-1">
+                <input type="number" data-idx="${row.index}" data-field="price" value="${dcaFormatRawPrice(row.entryPrice)}" step="any"
+                  class="dca-row-input w-28 bg-[#090d12] border ${row.pinned ? 'border-amber-500/60 text-amber-200' : 'border-[#1e293b] text-white'} focus:border-[#06b6d4] rounded-lg px-2 py-1 text-right text-xs font-mono font-bold outline-none" />
+                <button type="button" data-idx="${row.index}" class="dca-btn-pin p-1 rounded-lg border transition ${pinCls}" title="지정가 고정 토글">📌</button>
+              </div>
+            </td>
+            <td class="py-2 px-2.5">
+              <input type="number" data-idx="${row.index}" data-field="dist" value="${Number(row.distPct.toFixed(2))}" step="0.1"
+                class="dca-row-input w-20 bg-[#090d12] border border-[#1e293b] focus:border-[#06b6d4] rounded-lg px-2 py-1 text-right text-xs font-mono text-slate-200 outline-none" />
+            </td>
+            <td class="py-2 px-2.5">
+              <input type="number" data-idx="${row.index}" data-field="alloc" value="${allocVal}" min="0" step="${isCrypto ? 'any' : '1'}"
+                class="dca-row-input w-24 bg-[#090d12] border border-[#1e293b] focus:border-[#06b6d4] rounded-lg px-2 py-1 text-right text-xs font-mono font-bold text-white outline-none" />
+            </td>
+            <td class="py-2 px-2.5 text-right dca-cell-size">${sizeHtml}</td>
+            <td class="py-2 px-2.5 text-right text-slate-300 dca-cell-qty">${qtyHtml}</td>
+            <td class="py-2 px-2.5 text-right font-bold text-amber-300 dca-cell-avg">${dcaFormatPrice(row.avgPriceAfter)}</td>
+            <td class="py-2 px-2.5 text-right font-semibold ${pnlCol} dca-cell-pnl">${dcaFormatUSD(row.netPnLAtStep, true)}</td>
+            <td class="py-2 px-2.5 text-right font-bold ${bufCol} dca-cell-buf">${dcaFormatUSD(row.remainingBuffer)}</td>
+            <td class="py-2 px-2.5 text-center">
+              <div class="inline-flex items-center gap-1">
+                <span class="dca-cell-status">${statusHtml}</span>
+                ${canDelete ? `<button type="button" data-idx="${row.index}" class="dca-btn-del text-slate-500 hover:text-rose-400 p-1 rounded transition" title="삭제">✕</button>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function dcaUpdateTableInPlace(rows, skipFocusKey) {
+      const isCrypto = dcaState.marketMode === 'crypto';
+      const tbody = document.getElementById('dca-table-body');
+      rows.forEach((row, idx) => {
+        const tr = tbody.children[idx];
+        if (!tr) return;
+        tr.className = `${row.isBreached ? 'bg-rose-950/20' : 'hover:bg-slate-800/30'} transition`;
+
+        const priceInput = tr.querySelector('input[data-field="price"]');
+        const distInput = tr.querySelector('input[data-field="dist"]');
+        const allocInput = tr.querySelector('input[data-field="alloc"]');
+        const pinBtn = tr.querySelector('.dca-btn-pin');
+
+        if (skipFocusKey !== `price-${idx}` && priceInput) priceInput.value = dcaFormatRawPrice(row.entryPrice);
+        if (priceInput) {
+          priceInput.className = `dca-row-input w-28 bg-[#090d12] border ${row.pinned ? 'border-amber-500/60 text-amber-200' : 'border-[#1e293b] text-white'} focus:border-[#06b6d4] rounded-lg px-2 py-1 text-right text-xs font-mono font-bold outline-none`;
+        }
+        if (pinBtn) {
+          pinBtn.className = `dca-btn-pin p-1 rounded-lg border transition ${row.pinned ? 'bg-amber-500/20 border-amber-500/50 text-amber-300' : 'bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white'}`;
+        }
+        if (skipFocusKey !== `dist-${idx}` && distInput) distInput.value = Number(row.distPct.toFixed(2));
+        if (skipFocusKey !== `alloc-${idx}` && allocInput) allocInput.value = dcaGetAllocInputVal(row);
+
+        const sizeCell = tr.querySelector('.dca-cell-size');
+        const qtyCell = tr.querySelector('.dca-cell-qty');
+        const avgCell = tr.querySelector('.dca-cell-avg');
+        const pnlCell = tr.querySelector('.dca-cell-pnl');
+        const bufCell = tr.querySelector('.dca-cell-buf');
+        const statusCell = tr.querySelector('.dca-cell-status');
+
+        if (sizeCell) {
+          sizeCell.innerHTML = isCrypto
+            ? `<span class="text-white font-semibold">${dcaFormatUSD(row.stepNotional)}</span> <span class="text-[10px] text-slate-400">(마진 ${dcaFormatUSD(row.stepMargin)})</span>`
+            : `<span class="text-white font-semibold">${dcaFormatUSD(row.stepNotional)}</span> <span class="text-[10px] text-slate-400">(${row.contracts}계약)</span>`;
+        }
+        if (qtyCell) qtyCell.textContent = isCrypto ? row.stepQty.toFixed(5) : `${row.cumQty} 계약`;
+        if (avgCell) avgCell.textContent = dcaFormatPrice(row.avgPriceAfter);
+        if (pnlCell) {
+          pnlCell.className = `py-2 px-2.5 text-right font-semibold ${row.netPnLAtStep >= 0 ? 'text-slate-300' : 'text-rose-400'} dca-cell-pnl`;
+          pnlCell.textContent = dcaFormatUSD(row.netPnLAtStep, true);
+        }
+        if (bufCell) {
+          bufCell.className = `py-2 px-2.5 text-right font-bold ${row.remainingBuffer > 0 ? 'text-emerald-400' : 'text-rose-400'} dca-cell-buf`;
+          bufCell.textContent = dcaFormatUSD(row.remainingBuffer);
+        }
+        if (statusCell) {
+          statusCell.innerHTML = row.isBreached
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">한도 초과!</span>`
+            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">안전</span>`;
+        }
+      });
+    }
+
+    function dcaSetEntriesCount(count) {
+      const clamped = Math.max(1, Math.min(10, Math.round(count)));
+      document.getElementById('dca-range-entries').value = clamped;
+      document.getElementById('dca-input-entries').value = clamped;
+      document.getElementById('dca-entries-label').textContent = clamped;
+
+      while (dcaState.steps.length < clamped) {
+        const prev = dcaState.steps[dcaState.steps.length - 1];
+        const nextDist = prev ? Number((prev.distPct + dcaState.intervalPct).toFixed(2)) : 0;
+        dcaState.steps.push({
+          distPct: nextDist,
+          customPrice: null,
+          pinned: false,
+          allocPct: prev ? prev.allocPct : 5,
+          contracts: prev ? prev.contracts : 1
+        });
+      }
+      if (dcaState.steps.length > clamped) {
+        dcaState.steps = dcaState.steps.slice(0, clamped);
+      }
+      dcaRecalculateAndRender();
+    }
+
+    function dcaApplyPreset(presetKey) {
+      let configs = [];
+      let interval = 1.5;
+      if (presetKey === 'equal') {
+        interval = 1.5;
+        configs = [{ pct: 5, c: 1 }, { pct: 5, c: 1 }, { pct: 5, c: 1 }, { pct: 5, c: 1 }];
+      } else if (presetKey === 'martingale') {
+        interval = 1.5;
+        configs = [{ pct: 2, c: 1 }, { pct: 4, c: 2 }, { pct: 6, c: 3 }, { pct: 8, c: 4 }];
+      } else if (presetKey === 'conservative') {
+        interval = 1.0;
+        configs = [{ pct: 2, c: 1 }, { pct: 2, c: 1 }, { pct: 4, c: 2 }, { pct: 6, c: 3 }];
+      } else if (presetKey === 'wide') {
+        interval = 2.5;
+        configs = [{ pct: 3, c: 1 }, { pct: 3, c: 1 }, { pct: 6, c: 2 }, { pct: 8, c: 2 }];
+      }
+
+      dcaState.intervalPct = interval;
+      document.getElementById('dca-input-interval').value = interval;
+      document.getElementById('dca-range-entries').value = configs.length;
+      document.getElementById('dca-input-entries').value = configs.length;
+      document.getElementById('dca-entries-label').textContent = configs.length;
+
+      dcaState.steps = configs.map((cfg, idx) => ({
+        distPct: Number((idx * interval).toFixed(2)),
+        customPrice: null,
+        pinned: false,
+        allocPct: cfg.pct,
+        contracts: cfg.c
+      }));
+
+      document.querySelectorAll('.dca-preset-card').forEach(btn => {
+        const active = btn.dataset.preset === presetKey;
+        btn.className = active
+          ? 'dca-preset-card text-left p-2.5 rounded-xl border transition bg-cyan-500/15 border-cyan-500/50'
+          : 'dca-preset-card text-left p-2.5 rounded-xl border transition bg-[#0d1219] border-[#1e293b] hover:border-slate-700';
+      });
+
+      dcaRecalculateAndRender();
+    }
+
+    function initDcaCalculatorEvents() {
+      document.getElementById('dca-btn-sync-cortex').addEventListener('click', () => syncDcaFromCortex(true));
+      document.getElementById('dca-btn-fetch-price').addEventListener('click', () => {
+        if (state.livePrice > 0) {
+          dcaState.currentPrice = state.livePrice;
+          document.getElementById('dca-input-price').value = dcaFormatRawPrice(state.livePrice);
+          dcaRecalculateAndRender();
+          showToast(`${state.asset} 현재가 ($${dcaFormatRawPrice(state.livePrice)}) 반영 완료`);
+        }
+      });
+
+      document.getElementById('dca-btn-mode-crypto').addEventListener('click', () => dcaSetMarketMode('crypto'));
+      document.getElementById('dca-btn-mode-cme').addEventListener('click', () => dcaSetMarketMode('cme'));
+
+      document.getElementById('dca-input-balance').addEventListener('input', e => {
+        dcaState.balance = Math.max(1, parseFloat(e.target.value) || 0);
+        dcaUpdateDDHelper();
+        dcaRecalculateAndRender();
+      });
+
+      document.getElementById('dca-dd-unit-dollar').addEventListener('click', () => {
+        if (dcaState.ddUnit === 'dollar') return;
+        dcaState.ddDollar = Math.round(dcaGetMaxDDDollar());
+        dcaState.ddUnit = 'dollar';
+        document.getElementById('dca-dd-unit-dollar').className = 'px-2 py-0.5 text-[11px] font-bold rounded bg-[#06b6d4] text-slate-950';
+        document.getElementById('dca-dd-unit-pct').className = 'px-2 py-0.5 text-[11px] font-bold rounded text-slate-400 hover:text-white';
+        document.getElementById('dca-dd-prefix').classList.remove('hidden');
+        document.getElementById('dca-dd-suffix').classList.add('hidden');
+        const inp = document.getElementById('dca-input-maxdd');
+        inp.classList.replace('pl-3', 'pl-7');
+        inp.value = dcaState.ddDollar;
+        dcaUpdateDDHelper();
+        dcaRecalculateAndRender();
+      });
+
+      document.getElementById('dca-dd-unit-pct').addEventListener('click', () => {
+        if (dcaState.ddUnit === 'percent') return;
+        const curDollar = dcaGetMaxDDDollar();
+        dcaState.ddPercent = dcaState.balance > 0 ? Number(((curDollar / dcaState.balance) * 100).toFixed(2)) : 3;
+        dcaState.ddUnit = 'percent';
+        document.getElementById('dca-dd-unit-pct').className = 'px-2 py-0.5 text-[11px] font-bold rounded bg-[#06b6d4] text-slate-950';
+        document.getElementById('dca-dd-unit-dollar').className = 'px-2 py-0.5 text-[11px] font-bold rounded text-slate-400 hover:text-white';
+        document.getElementById('dca-dd-prefix').classList.add('hidden');
+        document.getElementById('dca-dd-suffix').classList.remove('hidden');
+        const inp = document.getElementById('dca-input-maxdd');
+        inp.classList.replace('pl-7', 'pl-3');
+        inp.value = dcaState.ddPercent;
+        dcaUpdateDDHelper();
+        dcaRecalculateAndRender();
+      });
+
+      document.getElementById('dca-input-maxdd').addEventListener('input', e => {
+        const val = Math.max(0, parseFloat(e.target.value) || 0);
+        if (dcaState.ddUnit === 'dollar') dcaState.ddDollar = val;
+        else dcaState.ddPercent = val;
+        dcaUpdateDDHelper();
+        dcaRecalculateAndRender();
+      });
+
+      document.getElementById('dca-input-price').addEventListener('input', e => {
+        const val = parseFloat(e.target.value);
+        if (val > 0) {
+          dcaState.currentPrice = val;
+          dcaRecalculateAndRender();
+        }
+      });
+
+      document.getElementById('dca-btn-long').addEventListener('click', () => dcaSetDirection('long', true));
+      document.getElementById('dca-btn-short').addEventListener('click', () => dcaSetDirection('short', true));
+
+      const setLev = (lev) => {
+        dcaState.leverage = Math.max(1, lev);
+        document.getElementById('dca-input-lev').value = dcaState.leverage;
+        document.getElementById('dca-lev-hint').textContent = `${dcaState.leverage}x = 증거금의 ${dcaState.leverage}배 규모`;
+        document.querySelectorAll('.dca-lev-btn').forEach(b => {
+          const act = Number(b.dataset.lev) === dcaState.leverage;
+          b.className = act
+            ? 'dca-lev-btn py-1.5 rounded-lg text-[11px] font-mono font-bold bg-[#06b6d4] text-slate-950'
+            : 'dca-lev-btn py-1.5 rounded-lg text-[11px] font-mono font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white';
+        });
+        dcaRecalculateAndRender();
+      };
+      document.getElementById('dca-input-lev').addEventListener('input', e => setLev(parseFloat(e.target.value) || 1));
+      document.getElementById('dca-lev-pills').addEventListener('click', e => {
+        const btn = e.target.closest('.dca-lev-btn');
+        if (btn) setLev(Number(btn.dataset.lev));
+      });
+
+      const setCryptoFee = (fee) => {
+        dcaState.cryptoFeePct = Math.max(0, fee);
+        document.getElementById('dca-input-crypto-fee').value = dcaState.cryptoFeePct;
+        document.querySelectorAll('.dca-cfee-btn').forEach(b => {
+          const act = Math.abs(parseFloat(b.dataset.fee) - dcaState.cryptoFeePct) < 0.0001;
+          b.className = act
+            ? 'dca-cfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-cyan-500/20 border border-cyan-500/50 text-cyan-300'
+            : 'dca-cfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white';
+        });
+        dcaRecalculateAndRender();
+      };
+      document.getElementById('dca-crypto-fee-presets').addEventListener('click', e => {
+        const btn = e.target.closest('.dca-cfee-btn');
+        if (btn) setCryptoFee(parseFloat(btn.dataset.fee));
+      });
+      document.getElementById('dca-input-crypto-fee').addEventListener('input', e => setCryptoFee(parseFloat(e.target.value) || 0));
+
+      const setCmeFee = (fee) => {
+        dcaState.cmeFeePerContract = Math.max(0, fee);
+        document.getElementById('dca-input-cme-fee').value = dcaState.cmeFeePerContract;
+        document.querySelectorAll('.dca-mfee-btn').forEach(b => {
+          const act = Math.abs(parseFloat(b.dataset.fee) - dcaState.cmeFeePerContract) < 0.001;
+          b.className = act
+            ? 'dca-mfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-cyan-500/20 border border-cyan-500/50 text-cyan-300'
+            : 'dca-mfee-btn py-1 px-1.5 rounded-lg text-[10px] font-semibold bg-[#0d1219] border border-[#1e293b] text-slate-400 hover:text-white';
+        });
+        dcaRecalculateAndRender();
+      };
+      document.getElementById('dca-cme-inst-grid').addEventListener('click', e => {
+        const btn = e.target.closest('.dca-cme-inst');
+        if (!btn) return;
+        dcaState.cmeSymbol = btn.dataset.sym;
+        dcaState.cmeMultiplier = Number(btn.dataset.mult);
+        dcaState.currentPrice = Number(btn.dataset.price);
+        document.getElementById('dca-input-price').value = dcaState.currentPrice;
+        document.getElementById('dca-header-badge').textContent = `CME 선물 (${dcaState.cmeSymbol})`;
+        dcaState.steps.forEach(s => { s.pinned = false; s.customPrice = null; });
+        document.querySelectorAll('.dca-cme-inst').forEach(b => {
+          const act = b === btn;
+          b.className = act
+            ? 'dca-cme-inst py-1.5 px-2.5 rounded-xl text-xs font-bold border text-left transition bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
+            : 'dca-cme-inst py-1.5 px-2.5 rounded-xl text-xs font-bold border text-left transition bg-[#0d1219] border-[#1e293b] text-slate-400 hover:text-white';
+        });
+        setCmeFee(parseFloat(btn.dataset.fee));
+      });
+      document.getElementById('dca-cme-fee-presets').addEventListener('click', e => {
+        const btn = e.target.closest('.dca-mfee-btn');
+        if (btn) setCmeFee(parseFloat(btn.dataset.fee));
+      });
+      document.getElementById('dca-input-cme-fee').addEventListener('input', e => setCmeFee(parseFloat(e.target.value) || 0));
+
+      document.getElementById('dca-range-entries').addEventListener('input', e => dcaSetEntriesCount(Number(e.target.value)));
+      document.getElementById('dca-input-entries').addEventListener('input', e => dcaSetEntriesCount(Number(e.target.value)));
+      document.getElementById('dca-btn-add-step').addEventListener('click', () => {
+        if (dcaState.steps.length < 10) dcaSetEntriesCount(dcaState.steps.length + 1);
+      });
+
+      document.getElementById('dca-input-interval').addEventListener('input', e => {
+        dcaState.intervalPct = Math.max(0, parseFloat(e.target.value) || 0);
+        dcaRecalculateAndRender();
+      });
+      document.getElementById('dca-btn-apply-interval').addEventListener('click', () => {
+        dcaState.steps.forEach((s, idx) => {
+          s.distPct = Number((idx * dcaState.intervalPct).toFixed(2));
+          s.pinned = false;
+          s.customPrice = null;
+        });
+        dcaRecalculateAndRender();
+      });
+
+      document.getElementById('dca-preset-grid').addEventListener('click', e => {
+        const card = e.target.closest('.dca-preset-card');
+        if (card) dcaApplyPreset(card.dataset.preset);
+      });
+
+      document.getElementById('dca-unit-toggle').addEventListener('click', e => {
+        const btn = e.target.closest('.dca-unit-btn');
+        if (!btn) return;
+        dcaState.cryptoInputUnit = btn.dataset.unit;
+        document.querySelectorAll('.dca-unit-btn').forEach(b => {
+          const act = b === btn;
+          b.className = act
+            ? 'dca-unit-btn px-2 py-1 rounded text-[11px] font-bold bg-[#06b6d4] text-slate-950'
+            : 'dca-unit-btn px-2 py-1 rounded text-[11px] font-semibold text-slate-400 hover:text-white';
+        });
+        dcaRecalculateAndRender();
+      });
+
+      const tbody = document.getElementById('dca-table-body');
+      tbody.addEventListener('input', e => {
+        const inp = e.target.closest('.dca-row-input');
+        if (!inp) return;
+        const idx = Number(inp.dataset.idx);
+        const field = inp.dataset.field;
+        const val = parseFloat(inp.value);
+        const step = dcaState.steps[idx];
+        if (!step) return;
+
+        if (field === 'price') {
+          if (val > 0) {
+            step.customPrice = val;
+            step.pinned = true;
+            dcaRecalculateAndRender(`price-${idx}`);
+          }
+        } else if (field === 'dist') {
+          step.distPct = isFinite(val) ? val : 0;
+          step.pinned = false;
+          step.customPrice = null;
+          dcaRecalculateAndRender(`dist-${idx}`);
+        } else if (field === 'alloc') {
+          const safeVal = Math.max(0, isFinite(val) ? val : 0);
+          if (dcaState.marketMode === 'cme') {
+            step.contracts = Math.round(safeVal);
+          } else if (dcaState.cryptoInputUnit === 'pct') {
+            step.allocPct = safeVal;
+          } else if (dcaState.cryptoInputUnit === 'margin') {
+            step.allocPct = dcaState.balance > 0 ? (safeVal / dcaState.balance) * 100 : 0;
+          } else {
+            const denom = dcaState.balance * dcaState.leverage;
+            step.allocPct = denom > 0 ? (safeVal / denom) * 100 : 0;
+          }
+          dcaRecalculateAndRender(`alloc-${idx}`);
+        }
+      });
+
+      tbody.addEventListener('click', e => {
+        const pinBtn = e.target.closest('.dca-btn-pin');
+        if (pinBtn) {
+          const idx = Number(pinBtn.dataset.idx);
+          const step = dcaState.steps[idx];
+          if (!step) return;
+          if (step.pinned) {
+            step.pinned = false;
+            step.customPrice = null;
+          } else {
+            const isLong = dcaState.direction === 'long';
+            const calc = isLong
+              ? dcaState.currentPrice * (1 - step.distPct / 100)
+              : dcaState.currentPrice * (1 + step.distPct / 100);
+            step.customPrice = Number(dcaFormatRawPrice(calc));
+            step.pinned = true;
+          }
+          dcaRecalculateAndRender();
+          return;
+        }
+
+        const delBtn = e.target.closest('.dca-btn-del');
+        if (delBtn && dcaState.steps.length > 1) {
+          const idx = Number(delBtn.dataset.idx);
+          dcaState.steps.splice(idx, 1);
+          document.getElementById('dca-range-entries').value = dcaState.steps.length;
+          document.getElementById('dca-input-entries').value = dcaState.steps.length;
+          document.getElementById('dca-entries-label').textContent = dcaState.steps.length;
+          dcaRecalculateAndRender();
+        }
+      });
+
+      document.getElementById('dca-btn-reset').addEventListener('click', () => {
+        dcaState.balance = state.equity || 100000;
+        document.getElementById('dca-input-balance').value = dcaState.balance;
+        dcaState.ddUnit = 'dollar';
+        dcaState.ddDollar = Math.round(dcaState.balance * 0.03);
+        document.getElementById('dca-dd-unit-dollar').click();
+        document.getElementById('dca-input-maxdd').value = dcaState.ddDollar;
+        dcaSetDirection('long', false);
+        setLev(1);
+        setCryptoFee(0.10);
+        setCmeFee(1.20);
+        dcaSetMarketMode('crypto');
+        dcaApplyPreset('equal');
+        showToast('DCA 계산기 설정이 초기화되었습니다.');
+      });
+
+      // Close modal on backdrop click or Escape key
+      document.getElementById('dca-calc-modal').addEventListener('click', e => {
+        if (e.target.id === 'dca-calc-modal') toggleDcaCalcModal(false);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          toggleDcaCalcModal(false);
+          toggleWebhookModal(false);
+        }
+      });
+    }
+
     window.addEventListener('resize', drawCipherChart);
 
     window.onload = () => {
+      initDcaCalculatorEvents();
+
       const container = document.getElementById('chart-container');
       container.addEventListener('mousemove', e => {
         const rect = container.getBoundingClientRect();
