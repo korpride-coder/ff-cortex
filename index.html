@@ -64,6 +64,7 @@
 </head>
 <body>
   <div class="wrap">
+    <!-- 상단 컨트롤 & 다이아몬드 슬롯 -->
     <section class="card">
       <div class="row">
         <div>
@@ -92,6 +93,7 @@
       <ul class="log-list" id="webhook-logs"></ul>
     </section>
 
+    <!-- 진입 전 후보 계산기 -->
     <section class="card">
       <div class="row">
         <div>
@@ -109,6 +111,7 @@
       </div>
     </section>
 
+    <!-- 포지션 보유 방어 가이드 + 시그널별 백테스트/포워드 로그 -->
     <div class="grid-2">
       <section class="card">
         <div class="row">
@@ -140,7 +143,8 @@
   </div>
 
   <script>
-    const WORKER_URL = "https://tv-webhook.korpride.workers.dev";
+    // 본인 Cloudflare Worker URL로 교체하세요.
+    const WORKER_URL = "https://YOUR-WORKER-SUBDOMAIN.workers.dev";
 
     let activeTf = "15m";
     let latestState = null;
@@ -153,7 +157,7 @@
     }
 
     function renderPlanAndGuard(state) {
-      const price = Number(state?.mark_price) || Number(state?.latest_webhook?.price) || 0;
+      const price = Number(state?.mark_price) || 0;
       const override = state?.override;
       const side = override?.side || "long";
       const isShort = side === "short";
@@ -175,11 +179,13 @@
         ? `최신 웹훅 기준: [${override.tf}] ${override.event}`
         : "웹훅 미수신 — 기본 기준";
 
+      // 다이아몬드 슬롯
       const d = state?.diamonds_by_tf || {};
       document.getElementById("slot-5m").textContent = `5m: ${minutesAgo(d["5m"])}`;
       document.getElementById("slot-15m").textContent = `15m: ${minutesAgo(d["15m"])}`;
       document.getElementById("slot-1h").textContent = `1h: ${minutesAgo(d["1h"])}`;
 
+      // 가드 동기화
       document.getElementById("guard-side").textContent = override ? `BTC ${side.toUpperCase()} (Sync)` : "NO POSITION";
       document.getElementById("guard-advice").textContent = override
         ? `플랜과 가드를 ${side.toUpperCase()} 기준으로 동기화했습니다. 실계좌 보유 포지션과 같은지 확인하세요.`
@@ -197,6 +203,7 @@
         banner.textContent = "수신된 웹훅 이력이 없습니다. TradingView 알람 테스트를 진행하세요.";
       }
 
+      // 로그
       const logsEl = document.getElementById("webhook-logs");
       const logs = state?.logs || [];
       logsEl.innerHTML = logs.length
