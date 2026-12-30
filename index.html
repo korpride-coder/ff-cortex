@@ -1,1038 +1,742 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FF=Cortex — Simplified Trade Scanner &amp; Supervisor</title>
-  <link rel="icon" type="image/png" sizes="512x512" href="./cortex-logo.png" />
-  <link rel="apple-touch-icon" href="./cortex-logo.png" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          }
-        }
-      }
-    };
-  </script>
+  <title>FF-Cortex — Signal Scanner &amp; 5-Minute Trade Supervision</title>
   <style>
+    :root {
+      --bg: #080d14;
+      --panel: #0f1722;
+      --panel-2: #162130;
+      --panel-3: #1c2a3d;
+      --border: #26364d;
+      --text: #e6edf5;
+      --muted: #8fa3ba;
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.16);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.16);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.16);
+      --blue: #2563eb;
+      --cyan: #0ea5e9;
+    }
     * { box-sizing: border-box; }
     body {
-      background-color: #0b0f14;
-      color: #f1f5f9;
-      font-family: 'Inter', system-ui, sans-serif;
-      overflow-x: hidden;
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0b0f14; }
-    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
-    .card {
-      background: #11161f;
-      border: 1px solid #1e293b;
-      border-radius: 1rem;
-    }
-    .subcard {
-      background: #0d1219;
-      border: 1px solid #1a2332;
-      border-radius: 0.75rem;
-    }
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      opacity: 0.6;
-    }
-    #equity-input::-webkit-inner-spin-button,
-    #equity-input::-webkit-outer-spin-button {
-      -webkit-appearance: none;
       margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.45;
     }
+    .wrap {
+      max-width: 1320px;
+      margin: 18px auto;
+      padding: 0 16px 48px;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: #466187; }
+    button.active {
+      background: var(--blue);
+      border-color: #3b82f6;
+      font-weight: 700;
+    }
+    button.primary {
+      background: var(--cyan);
+      color: #05111a;
+      border: none;
+      font-weight: 700;
+    }
+    button.danger {
+      border-color: rgba(220, 38, 38, 0.5);
+      color: #fca5a5;
+    }
+    input, select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+    }
+    .metric {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .metric .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .metric .val {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .badge.long { background: var(--green-soft); color: #4ade80; border: 1px solid rgba(22, 163, 74, 0.5); }
+    .badge.short { background: var(--red-soft); color: #f87171; border: 1px solid rgba(220, 38, 38, 0.5); }
+    .badge.warn { background: var(--amber-soft); color: #fbbf24; border: 1px solid rgba(217, 119, 6, 0.5); }
+    .badge.neutral { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+    .slots { display: flex; flex-wrap: wrap; gap: 8px; }
+    .slot {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 12px;
+    }
+    .slot.hot {
+      border-color: rgba(220, 38, 38, 0.65);
+      background: var(--red-soft);
+      color: #fecaca;
+    }
+    .align-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(217, 119, 6, 0.45);
+      color: #fde68a;
+    }
+    .align-banner.ok {
+      background: var(--green-soft);
+      border-color: rgba(22, 163, 74, 0.45);
+      color: #bbf7d0;
+    }
+    .log-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--muted);
+      display: grid;
+      gap: 4px;
+    }
+    .empty {
+      padding: 18px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .pill-long { color: #4ade80; font-weight: 700; }
+    .pill-short { color: #f87171; font-weight: 700; }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #22c55e;
+    }
+    .status-dot.off { background: #ef4444; }
+    h2, h3 { margin: 0; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
-
-  <!-- Toast Banner -->
-  <div id="toast-banner" class="fixed bottom-4 right-4 z-[100] hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-[#11161f] border border-cyan-500/60 text-xs font-medium text-cyan-200 shadow-2xl">
-    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-    <span id="toast-message">Ready</span>
-  </div>
-
-  <!-- TOP HEADER -->
-  <header class="sticky top-0 z-30 bg-[#0b0f14]/95 backdrop-blur-md border-b border-[#1e293b] px-4 py-3">
-    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-full bg-black border border-amber-500/40 flex items-center justify-center shadow-[0_0_16px_rgba(245,158,11,0.35)] shrink-0">
-          <svg class="w-10 h-10" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="ff-ring-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#facc15"/>
-                <stop offset="50%" stop-color="#f59e0b"/>
-                <stop offset="100%" stop-color="#ea3815"/>
-              </linearGradient>
-              <filter id="ff-grunge" x="-10%" y="-10%" width="120%" height="120%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="7" result="noise"/>
-                <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.42 -0.12" in="noise" result="specks"/>
-                <feComposite in="SourceGraphic" in2="specks" operator="out"/>
-              </filter>
-            </defs>
-            <circle cx="60" cy="60" r="57" fill="#050608" stroke="#262626" stroke-width="1.5"/>
-            <g filter="url(#ff-grunge)">
-              <circle cx="60" cy="60" r="49" fill="none" stroke="url(#ff-ring-grad)" stroke-width="7.5" stroke-dasharray="15.2 4.0"/>
-              <circle cx="60" cy="60" r="42.5" fill="none" stroke="url(#ff-ring-grad)" stroke-width="2.6"/>
-              <path d="M27 38 H56 V48.5 H39.5 V55.5 H53 V65.5 H39.5 V82 H27 Z" fill="#ffc400"/>
-              <path d="M62.5 38 H91.5 V48.5 H75 V55.5 H88.5 V65.5 H75 V82 H62.5 Z" fill="#ff4518"/>
-            </g>
-          </svg>
-        </div>
+<body>
+  <div class="wrap">
+    <!-- 1. TOP COMMAND BAR & WEBHOOK SYNC -->
+    <section class="card">
+      <div class="row">
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
-              <span class="text-amber-400">FF</span><span class="text-orange-500">=</span><span class="text-[#06b6d4]">Cortex</span>
-            </h1>
-            <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">
-              SIMPLE EDITION
-            </span>
-          </div>
-          <p class="text-xs text-slate-400">Live Hyperliquid Prices + Market Cipher Trade Scanner</p>
+          <strong style="font-size:17px;">FF-Cortex</strong>
+          <span class="muted">AI-Assisted Market Cipher Scanner &amp; 5-Minute Trade Supervision</span>
         </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#11161f] border border-emerald-500/40 text-xs font-mono">
-          <span id="hl-ws-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="hl-ws-text" class="text-emerald-300 font-semibold">Connecting Live Feed...</span>
-        </div>
-
-        <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#11161f] border border-[#1e293b] focus-within:border-amber-400/70 text-xs font-mono text-slate-200 transition">
-          <span class="text-slate-400">Account:</span>
-          <span class="font-bold text-amber-300">$</span>
-          <input id="equity-input" type="number" min="1" step="any" value="10000"
-            onchange="setManualEquity(this.value, true)"
-            onkeydown="if(event.key==='Enter'){this.blur();}"
-            class="w-20 bg-transparent font-bold text-amber-300 focus:outline-none text-right" />
-          <button onclick="cycleEquity()" class="ml-1 px-1.5 py-0.5 rounded bg-[#0d1219] hover:bg-amber-500/20 text-[10px] text-slate-400 hover:text-amber-300 transition">↻</button>
-        </div>
-
-        <button onclick="toggleDcaModal(true)" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/60 text-xs font-semibold text-amber-200 transition flex items-center gap-1.5">
-          <span>📊</span><span>DCA Drawdown Calc</span>
-        </button>
-
-        <button onclick="toggleWebhookModal(true)" class="px-3 py-1.5 rounded-xl bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/60 text-xs font-semibold text-cyan-200 transition flex items-center gap-1.5">
-          <span id="header-tv-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span><span>TradingView Webhook</span>
-        </button>
-
-        <button onclick="toggleAudioChime()" class="px-3 py-1.5 rounded-xl bg-[#11161f] border border-[#1e293b] text-xs font-semibold text-slate-200 transition">
-          <span id="chime-icon">🔔</span> <span id="chime-label">Sound On</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-[1440px] w-full mx-auto flex-1 flex flex-col gap-4 p-4">
-    <!-- STEP 1: CONTROLS -->
-    <section class="card p-4 flex flex-col gap-3">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-        <div class="md:col-span-4">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">1. Pick Your Coin</div>
-          <div class="grid grid-cols-4 gap-1.5">
-            <button onclick="selectAsset('BTC')" data-asset="BTC" class="asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]">BTC</button>
-            <button onclick="selectAsset('ETH')" data-asset="ETH" class="asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white">ETH</button>
-            <button onclick="selectAsset('SOL')" data-asset="SOL" class="asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white">SOL</button>
-            <button onclick="selectAsset('XRP')" data-asset="XRP" class="asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white">XRP</button>
-          </div>
-        </div>
-
-        <div class="md:col-span-5">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">2. Pick Trading Speed</div>
-          <div class="grid grid-cols-4 gap-1.5">
-            <button onclick="selectStyle('SCALP')" data-style="SCALP" class="style-btn py-2 rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white">Fast Scalp</button>
-            <button onclick="selectStyle('INTRA')" data-style="INTRA" class="style-btn py-2 rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white">Day Trade</button>
-            <button onclick="selectStyle('SWING')" data-style="SWING" class="style-btn py-2 rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b] hover:text-white">Swing</button>
-            <button onclick="selectStyle('ALL')" data-style="ALL" class="style-btn py-2 rounded-xl text-xs font-semibold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]">Auto Best</button>
-          </div>
-        </div>
-
-        <div class="md:col-span-3 flex flex-col justify-end">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">3. Refresh Setup</div>
-          <button onclick="runFullAnalysis(true)" class="w-full py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-amber-500 via-orange-500 to-[#06b6d4] text-slate-950 hover:opacity-95 transition shadow-lg">
-            🔄 Refresh Setup
-          </button>
-        </div>
-      </div>
-
-      <!-- Manual Override + Fixed Strong Badge -->
-      <div class="subcard px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-semibold text-slate-300">Market Cipher Signal:</span>
-          <span id="active-mc-badge" class="px-2 py-0.5 rounded font-mono text-[11px] bg-[#0b0f14] text-slate-400 border border-[#1e293b]">Auto Oscillator Mode</span>
-          <span id="strong-short-fixed-badge" class="hidden px-2.5 py-0.5 rounded font-mono text-[11px] bg-rose-600/25 text-rose-200 border border-rose-500 font-extrabold">
-            🔥 STRONG SHORT ACTIVE
+        <div class="btn-group">
+          <span class="badge neutral" id="conn-badge">
+            <span class="status-dot" id="conn-dot"></span>
+            <span id="conn-text">WORKER SYNCING...</span>
           </span>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="triggerManualMcDot('Green Dot (Bullish)', 'Long', false)" class="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-300 transition">🟢 I See a Green Dot</button>
-          <button onclick="triggerManualMcDot('Blood Diamond (Bearish)', 'Short', false)" class="px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-xs font-semibold text-rose-300 transition">♦️ I See a Blood Diamond</button>
-          <button onclick="clearMcOverride()" class="px-2.5 py-1 rounded-lg bg-[#0b0f14] border border-[#1e293b] text-xs text-slate-400 hover:text-white transition">Reset</button>
+          <div class="slots">
+            <div class="slot" id="slot-5m">5m Diamond: --</div>
+            <div class="slot" id="slot-15m">15m Diamond: --</div>
+            <div class="slot" id="slot-1h">1h Diamond: --</div>
+          </div>
         </div>
       </div>
 
-      <!-- Diamond 3 Slots (5m / 15m / 1h) + Recent 3 Logs -->
-      <div class="subcard px-3.5 py-2.5 flex flex-col gap-2">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-          <span class="text-slate-300 font-semibold">Diamond Slots (5m / 15m / 1h)</span>
-          <div class="flex items-center gap-1.5">
-            <span id="dm-slot-5m" class="px-2 py-0.5 rounded bg-[#0b0f14] border border-[#1e293b] text-slate-400">5m: --</span>
-            <span id="dm-slot-15m" class="px-2 py-0.5 rounded bg-[#0b0f14] border border-[#1e293b] text-slate-400">15m: --</span>
-            <span id="dm-slot-1h" class="px-2 py-0.5 rounded bg-[#0b0f14] border border-[#1e293b] text-slate-400">1h: --</span>
-          </div>
+      <div class="row" style="margin-top:12px;">
+        <div class="btn-group" id="tf-buttons">
+          <button type="button" data-tf="5m">5m</button>
+          <button type="button" data-tf="15m" class="active">15m</button>
+          <button type="button" data-tf="1h">1h</button>
         </div>
-        <div id="tv-recent-3-list" class="flex flex-col gap-1 text-[11px] font-mono text-slate-400">
-          <div>최근 수신 신호 대기 중...</div>
+
+        <div class="btn-group">
+          <span class="muted">Live BTC Price:</span>
+          <strong class="mono" id="live-price">--</strong>
+          <button type="button" class="primary" id="refresh-btn">REFRESH SETUP</button>
+          <button type="button" class="danger" id="reset-btn">Reset Logs &amp; Stats</button>
+        </div>
+      </div>
+
+      <div id="align-banner" class="align-banner">웹훅 상태 동기화 대기 중...</div>
+      <ul class="log-list" id="webhook-logs"></ul>
+    </section>
+
+    <!-- 2. HYPERLIQUID WALLET / LIVE POSITION SYNC -->
+    <section class="card">
+      <div class="row">
+        <div>
+          <h3 style="font-size:16px;">Hyperliquid Live Position Sync</h3>
+          <div class="muted">지갑 주소를 입력하면 실제 Hyperliquid 포지션·진입가·미실현 손익(uPnL)을 조회해 Guard와 동기화합니다.</div>
+        </div>
+        <div class="btn-group">
+          <input type="text" id="hl-wallet-input" placeholder="0x... Hyperliquid Wallet Address" style="width:290px;" />
+          <button type="button" class="primary" id="hl-save-btn">Sync Wallet</button>
+          <button type="button" id="hl-clear-btn">Clear</button>
+        </div>
+      </div>
+
+      <div class="grid-4" id="hl-metrics">
+        <div class="metric">
+          <div class="label">ACCOUNT EQUITY</div>
+          <div class="val mono" id="hl-equity">DEMO MODE</div>
+        </div>
+        <div class="metric">
+          <div class="label">ACTIVE BTC POSITION</div>
+          <div class="val mono" id="hl-pos">NO LIVE WALLET</div>
+        </div>
+        <div class="metric">
+          <div class="label">LIVE ENTRY / LEV</div>
+          <div class="val mono" id="hl-entry">--</div>
+        </div>
+        <div class="metric">
+          <div class="label">UNREALIZED PNL</div>
+          <div class="val mono" id="hl-upnl">--</div>
         </div>
       </div>
     </section>
 
-    <!-- STEP 2: PLAN SUMMARY -->
-    <section class="card p-4 sm:p-5 flex flex-col gap-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#1e293b] pb-4">
-        <div class="flex items-center gap-3">
-          <div id="plan-coin-badge" class="w-12 h-12 rounded-2xl bg-[#06b6d4]/15 border border-[#06b6d4]/40 flex items-center justify-center font-mono font-extrabold text-base text-[#06b6d4]">BTC</div>
-          <div>
-            <h2 id="plan-header-title" class="text-lg sm:text-2xl font-extrabold text-white">BTC Live Trade Plan</h2>
-            <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400 mt-0.5">
-              <span>Live Price:</span>
-              <span id="live-mark-price" class="text-white font-bold">--</span>
-              <span id="live-24h-change" class="text-emerald-400 font-semibold">--</span>
-              <span>•</span>
-              <span id="historical-matches-text">Backtest Win Rate: --/--</span>
-            </div>
-          </div>
+    <!-- 3. MULTI-TIMEFRAME CIPHER SCANNER MATRIX -->
+    <section class="card">
+      <div class="row">
+        <div>
+          <h3 style="font-size:16px;">Multi-Timeframe Cipher &amp; Webhook Scanner</h3>
+          <div class="muted">타임프레임별 최근 수신 웹훅 방향, Blood Diamond 경과 시간, 누적 정산 성적을 한눈에 비교합니다.</div>
         </div>
+        <span class="muted" id="last-updated-text">Updated: --</span>
+      </div>
 
-        <div class="flex items-center gap-4">
-          <button onclick="copyTradeSetupText()" class="px-3 py-2 rounded-xl bg-[#0d1219] hover:bg-[#161f2c] border border-[#1e293b] text-xs font-semibold text-slate-200 transition">📋 Copy Numbers</button>
-          <div class="text-right">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Win Probability</div>
-            <div id="plan-probability" class="text-3xl sm:text-4xl font-mono font-extrabold text-[#06b6d4] leading-none mt-0.5">--%</div>
-          </div>
+      <div class="grid-3" id="mtf-cards"></div>
+    </section>
+
+    <!-- 4. BTC LIVE TRADE PLAN & DCA CALCULATOR -->
+    <section class="card">
+      <div class="row">
+        <div>
+          <h2 style="font-size:18px;">BTC Live Trade Plan <span class="muted" id="plan-tf-label">(Locked to 15m chart)</span></h2>
+          <div class="muted" id="plan-source">웹훅 방향 및 기준가 기반 시나리오 계산기</div>
+        </div>
+        <div class="btn-group">
+          <label class="muted">Risk %:</label>
+          <input type="number" id="risk-pct-input" value="1.0" step="0.1" min="0.1" max="10" style="width:72px;" />
+          <label class="muted">R:R:</label>
+          <select id="rr-select">
+            <option value="1.5">1 : 1.5</option>
+            <option value="2" selected>1 : 2.0</option>
+            <option value="3">1 : 3.0</option>
+          </select>
+          <span class="badge long" id="plan-side-badge">LONG</span>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div class="subcard p-3.5">
-          <div class="text-[11px] font-semibold uppercase text-slate-400">Action &amp; Chart</div>
-          <div id="plan-direction" class="text-2xl font-mono font-extrabold text-emerald-400 mt-1">Long</div>
-          <div id="plan-tf-sub" class="text-xs font-mono text-slate-400 mt-0.5">Best on 4h chart</div>
-        </div>
-        <div class="subcard p-3.5">
-          <div class="text-[11px] font-semibold uppercase text-slate-400">Entry Price</div>
-          <div id="plan-entry" class="text-xl sm:text-2xl font-mono font-extrabold text-white mt-1">--</div>
-          <div id="plan-signal-label" class="text-xs text-cyan-300 mt-0.5">Bullish Wave</div>
-        </div>
-        <div class="subcard p-3.5 border-rose-500/35">
-          <div class="text-[11px] font-semibold uppercase text-rose-400">Stop Loss (Exit)</div>
-          <div id="plan-stop" class="text-xl sm:text-2xl font-mono font-extrabold text-rose-400 mt-1">--</div>
-          <div id="plan-stop-sub" class="text-xs font-mono text-slate-400 mt-0.5">Max loss: $100</div>
-        </div>
-        <div class="subcard p-3.5 border-emerald-500/35">
-          <div class="text-[11px] font-semibold uppercase text-emerald-400">Take Profit (TP1)</div>
-          <div id="plan-tp1" class="text-xl sm:text-2xl font-mono font-extrabold text-emerald-400 mt-1">--</div>
-          <div id="plan-tp2-sub" class="text-xs font-mono text-slate-400 mt-0.5">Runner TP2: --</div>
-        </div>
-        <div class="subcard p-3.5 col-span-2 sm:col-span-1">
-          <div class="text-[11px] font-semibold uppercase text-slate-400">Suggested Size</div>
-          <div id="plan-size" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300 mt-1">$--</div>
-          <div id="plan-leverage" class="text-xs font-mono text-slate-400 mt-0.5">Margin: $-- @ 3x</div>
-        </div>
+      <div class="grid-4">
+        <div class="metric"><div class="label">ENTRY PRICE</div><div class="val mono" id="plan-entry">--</div></div>
+        <div class="metric"><div class="label" id="plan-sl-label">STOP LOSS (1.0% R)</div><div class="val mono" id="plan-sl">--</div></div>
+        <div class="metric"><div class="label" id="plan-tp-label">TAKE PROFIT (2.0R)</div><div class="val mono" id="plan-tp">--</div></div>
+        <div class="metric"><div class="label">SIGNAL WIN RATE</div><div class="val mono" id="plan-wr">대기 중</div></div>
       </div>
 
-      <div class="subcard px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="text-slate-200">
-          <span class="font-bold text-[#06b6d4]">Why this setup:</span>
-          <span id="plain-english-why">Scanning live Hyperliquid price momentum...</span>
+      <div class="grid-3">
+        <div class="metric">
+          <div class="label">LEG 1 — INITIAL ENTRY (40%)</div>
+          <div class="val mono" id="dca-leg1">--</div>
+          <div class="muted">시그널 확인 직후 1차 진입 기준가</div>
         </div>
-        <span id="plan-confluence-pill" class="px-2.5 py-1 rounded-lg bg-[#0b0f14] border border-[#1e293b] font-mono text-[11px] text-cyan-300">--/6 Timeframes Agree</span>
+        <div class="metric">
+          <div class="label">LEG 2 — LVN / FVG PULLBACK (35%)</div>
+          <div class="val mono" id="dca-leg2">--</div>
+          <div class="muted">손절폭 45% 지점 눌림목 추가 물량</div>
+        </div>
+        <div class="metric">
+          <div class="label">LEG 3 — LIQUIDITY SWEEP (25%)</div>
+          <div class="val mono" id="dca-leg3">--</div>
+          <div class="muted">손절폭 80% 지점 최종 평균단가 방어</div>
+        </div>
       </div>
     </section>
 
-    <!-- STEP 3: CHART + GUARD -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <section class="lg:col-span-7 card p-4 flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-white">Live Chart</h3>
-            <div class="flex items-center gap-1" id="chart-tf-buttons">
-              <button onclick="selectChartTimeframe('1m')" data-ctf="1m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">1m</button>
-              <button onclick="selectChartTimeframe('3m')" data-ctf="3m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">3m</button>
-              <button onclick="selectChartTimeframe('5m')" data-ctf="5m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">5m</button>
-              <button onclick="selectChartTimeframe('15m')" data-ctf="15m" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">15m</button>
-              <button onclick="selectChartTimeframe('1h')" data-ctf="1h" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">1h</button>
-              <button onclick="selectChartTimeframe('4h')" data-ctf="4h" class="ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]">4h</button>
-            </div>
-          </div>
-          <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
-            <span><span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1"></span>Buy Dot</span>
-            <span><span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></span>Sell Dot</span>
-          </div>
+    <!-- 5. 5-MINUTE TRADE GUARD & FORWARD STATS -->
+    <div class="grid-2">
+      <section class="card">
+        <div class="row">
+          <h3 style="font-size:16px;">5-MINUTE TRADE GUARD</h3>
+          <span class="badge warn" id="guard-mode">DEMO / UNSYNCED</span>
         </div>
-        <div id="chart-container" class="relative w-full h-[330px] rounded-xl bg-[#090d12] border border-[#1a2332] overflow-hidden">
-          <canvas id="cipher-canvas" class="block w-full h-full"></canvas>
-          <div id="chart-crosshair-readout" class="pointer-events-none absolute top-2 left-2.5 px-2.5 py-1 rounded-lg bg-[#0b0f14]/85 border border-[#1e293b] text-[11px] font-mono text-slate-300">Move cursor over chart to inspect candles</div>
+        <p class="muted" style="margin:8px 0 0;">
+          실계좌 포지션 방향과 최신 웹훅 방향이 충돌할 때 즉시 경고합니다.
+        </p>
+        <div class="grid-4" style="grid-template-columns: 1fr 1fr;">
+          <div class="metric"><div class="label">GUARD DIRECTION</div><div class="val" id="guard-side">--</div></div>
+          <div class="metric"><div class="label">AUTO-CHECK</div><div class="val mono" id="guard-timer">05:00</div></div>
+        </div>
+        <div class="muted" id="guard-advice" style="margin-top:10px;">
+          웹훅 방향과 플랜 방향 일치 여부를 먼저 확인하세요.
         </div>
       </section>
 
-      <section class="lg:col-span-5 card p-4 flex flex-col justify-between gap-3">
-        <div class="flex flex-col gap-3">
-          <div class="flex items-center justify-between border-b border-[#1e293b] pb-2.5">
-            <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-white">5-Minute Trade Guard</h3>
-              <p class="text-[11px] text-slate-400">Watches your open trade &amp; tightens your stop automatically</p>
-            </div>
-            <span id="sup-directive-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">HOLD</span>
-          </div>
-          <div class="subcard p-3 flex flex-col gap-2">
-            <div class="flex items-center justify-between text-[11px]">
-              <span class="font-semibold text-slate-300">Track Your Real Hyperliquid Trade (Read-Only)</span>
-              <span id="hl-wallet-status" class="font-mono text-slate-400">Demo mode</span>
-            </div>
-            <div class="flex gap-2">
-              <input id="hl-wallet-input" type="text" placeholder="Paste your 0x... wallet address" class="flex-1 bg-[#0b0f14] border border-[#1e293b] rounded-lg px-2.5 py-1.5 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-[#06b6d4]" />
-              <button onclick="syncHyperliquidWallet()" class="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-xs font-semibold text-emerald-300 shrink-0">Sync</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-3 gap-2 font-mono">
-            <div class="subcard p-2.5"><div class="text-[10px] text-slate-400">Position</div><div id="sup-pos-title" class="text-xs font-bold text-rose-400 mt-0.5">BTC Short</div><div id="sup-pos-entry" class="text-[10px] text-slate-400 mt-0.5">@ --</div></div>
-            <div class="subcard p-2.5"><div class="text-[10px] text-slate-400">Live Profit</div><div id="sup-pos-pnl" class="text-xs font-bold text-emerald-400 mt-0.5">+$0.00</div><div id="sup-pos-roe" class="text-[10px] text-slate-400 mt-0.5">0.00%</div></div>
-            <div class="subcard p-2.5 border-amber-500/40"><div class="text-[10px] text-amber-300">Trailed Stop</div><div id="sup-trail-stop" class="text-xs font-bold text-amber-300 mt-0.5">--</div><div id="sup-stop-state" class="text-[10px] text-slate-400 mt-0.5">Protected</div></div>
-          </div>
-          <div class="subcard p-3 flex flex-col gap-1.5">
-            <div class="flex justify-between text-[11px] font-mono">
-              <span class="text-slate-400">Live Market Pressure</span>
-              <span><span id="dbsi-bull-pct" class="text-emerald-400 font-bold">50% Bull</span> / <span id="dbsi-bear-pct" class="text-rose-400 font-bold">50% Bear</span></span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-rose-500/40 overflow-hidden">
-              <div id="dbsi-bull-bar" class="h-full bg-emerald-400 transition-all duration-500" style="width: 50%"></div>
-            </div>
-          </div>
-          <div class="subcard p-3">
-            <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
-              <span>AI GUARD ADVICE</span>
-              <span id="sup-last-updated">--:-- PST</span>
-            </div>
-            <p id="sup-latest-advice" class="text-xs text-slate-200 leading-relaxed">Waiting for initial scan...</p>
+      <section class="card">
+        <div class="row">
+          <div>
+            <h3 style="font-size:16px;">SIGNAL BACKTEST &amp; FORWARD LOG</h3>
+            <div class="muted" id="stats-tf-sub">15m 실제 수신 웹훅 시그널 기준 집계 (더미 백테스트 제거됨)</div>
           </div>
         </div>
-        <div class="flex items-center justify-between pt-2 border-t border-[#1e293b]">
-          <span class="text-xs font-mono text-slate-400">Auto-check in <strong id="sup-countdown" class="text-[#06b6d4]">05:00</strong></span>
-          <button onclick="runSupervisionCycle(true)" class="px-3 py-1.5 rounded-lg bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/50 text-xs font-semibold text-[#06b6d4]">Check Position Now</button>
-        </div>
+        <div id="signal-stats-grid" class="grid-4" style="margin-top:10px;"></div>
       </section>
     </div>
 
-    <!-- STEP 4: PAST RESULTS -->
-    <section class="card p-4 sm:p-5 flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <!-- 6. RECENT WEBHOOK STREAM TABLE -->
+    <section class="card">
+      <div class="row">
         <div>
-          <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white">Past Strategy Results</h3>
-          <p class="text-xs text-slate-400">Simulated historical results on real Hyperliquid candles using 1% risk per trade</p>
+          <h3 style="font-size:16px;">Recent TradingView Webhook Stream</h3>
+          <div class="muted">Cloudflare Worker (SIGNALS_KV)에 저장된 최신 수신 기록입니다.</div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="history-depth-btn" onclick="toggleHistoryDepth()" class="text-xs font-mono font-semibold text-cyan-300 bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/50 px-3 py-1.5 rounded-xl transition">History: Extended (2x)</button>
-          <span id="backtest-equity-note" class="text-xs font-mono text-amber-300 bg-[#0d1219] border border-[#1e293b] px-3 py-1.5 rounded-xl">Account: $10,000 ($100 risk/trade)</span>
-        </div>
+        <span class="muted mono">Endpoint: https://tv-webhook.korpride.workers.dev/webhook</span>
       </div>
-      <div id="backtest-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2.5"></div>
+      <div id="stream-table-wrap"></div>
     </section>
-  </main>
-
-  <!-- DCA MODAL -->
-  <div id="dca-calc-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-2 sm:p-4">
-    <div class="card w-full max-w-[1380px] max-h-[94vh] flex flex-col overflow-hidden shadow-2xl border-cyan-500/30">
-      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#1e293b] bg-[#0d1219]">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-base">📊</div>
-          <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">DCA Drawdown Limit &amp; Position Calculator</h3>
-            <p class="text-[11px] text-slate-400">분할 매수(DCA) 진입가·비중 및 왕복 수수료 반영 실제 드로다운 한도(청산가) 시뮬레이션</p>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex rounded-xl bg-[#0b0f14] p-1 border border-[#1e293b]">
-            <button id="dca-mode-crypto-btn" onclick="dcaSetMarketMode('CRYPTO')" class="px-3 py-1 rounded-lg text-xs font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]/50">크립토 퍼프 (Perp)</button>
-            <button id="dca-mode-futures-btn" onclick="dcaSetMarketMode('FUTURES')" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400">CME 지수 선물</button>
-          </div>
-          <button onclick="dcaSyncFromCortex(true)" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/50 text-xs font-semibold text-emerald-300">⚡ Sync Live Price &amp; Account</button>
-          <button onclick="toggleDcaModal(false)" class="px-3 py-1.5 rounded-xl bg-[#11161f] border border-[#1e293b] text-xs font-mono font-bold text-slate-300">✕ Close</button>
-        </div>
-      </div>
-      <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 bg-[#0b0f14]">
-        <div class="lg:col-span-4 card p-4 flex flex-col gap-3.5">
-          <div class="flex items-center justify-between border-b border-[#1e293b] pb-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">계좌 &amp; 리스크 설정</span>
-            <span id="dca-sync-badge" class="text-[11px] font-mono text-slate-400">BTC 연동됨</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">계좌 총액 ($)</label><input id="dca-balance" type="number" step="any" value="10000" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-2 text-sm font-mono font-bold text-white" /></div>
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] font-semibold text-slate-400">최대 드로다운</label>
-                <div class="flex rounded bg-[#0d1219] border border-[#1e293b] text-[10px] font-mono overflow-hidden">
-                  <button id="dca-dd-type-usd" onclick="dcaSetDdType('USD')" class="px-1.5 py-0.5 bg-[#06b6d4] text-slate-950 font-bold">$</button>
-                  <button id="dca-dd-type-pct" onclick="dcaSetDdType('PCT')" class="px-1.5 py-0.5 text-slate-400">%</button>
-                </div>
-              </div>
-              <input id="dca-max-dd" type="number" step="any" value="2000" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-2 text-sm font-mono font-bold text-rose-300" />
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div><label class="block text-[11px] font-semibold text-slate-400 mb-1">현재 기준 가격</label><input id="dca-current-price" type="number" step="any" value="95000" oninput="dcaOnCurrentPriceChange()" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-2 text-sm font-mono font-bold text-white" /></div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-400 mb-1">포지션 방향</label>
-              <div class="grid grid-cols-2 gap-1.5 h-[38px]">
-                <button id="dca-dir-long" onclick="dcaSetDirection('LONG')" class="rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500">롱</button>
-                <button id="dca-dir-short" onclick="dcaSetDirection('SHORT')" class="rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">숏</button>
-              </div>
-            </div>
-          </div>
-          <div id="dca-crypto-controls" class="flex flex-col gap-2">
-            <label class="text-[11px] font-semibold text-slate-400">레버리지 배수</label>
-            <input id="dca-leverage" type="number" min="1" max="125" step="1" value="5" oninput="dcaRecalc()" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-2 text-sm font-mono font-bold text-amber-300" />
-          </div>
-          <div id="dca-futures-controls" class="hidden flex-col gap-2">
-            <div class="grid grid-cols-4 gap-1.5">
-              <button onclick="dcaSetFuturesSymbol('MNQ', 2, 1.20)" data-fut="MNQ" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]">MNQ</button>
-              <button onclick="dcaSetFuturesSymbol('NQ', 20, 4.50)" data-fut="NQ" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">NQ</button>
-              <button onclick="dcaSetFuturesSymbol('MES', 5, 1.20)" data-fut="MES" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">MES</button>
-              <button onclick="dcaSetFuturesSymbol('ES', 50, 4.50)" data-fut="ES" class="dca-fut-btn py-1.5 rounded-xl text-xs font-mono font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]">ES</button>
-            </div>
-          </div>
-          <div class="subcard p-3 flex flex-col gap-2">
-            <span id="dca-fee-title" class="text-[11px] font-semibold text-slate-300">왕복 수수료율 (%)</span>
-            <div class="relative">
-              <input id="dca-fee-input" type="number" step="any" min="0" value="0.10" oninput="dcaRecalc()" class="w-full bg-[#0b0f14] border border-[#1e293b] rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-white" />
-              <span id="dca-fee-unit" class="absolute right-3 top-1.5 text-xs font-mono text-slate-400">%</span>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <div class="flex-1">
-              <label id="dca-interval-label" class="block text-[11px] font-semibold text-slate-400 mb-1">일괄 진입 간격 (%)</label>
-              <input id="dca-base-interval" type="number" step="any" value="1.5" class="w-full bg-[#0d1219] border border-[#1e293b] rounded-xl px-3 py-1.5 text-xs font-mono text-white" />
-            </div>
-            <button onclick="dcaApplyUniformInterval()" class="mt-5 px-3 py-1.5 rounded-xl bg-[#06b6d4]/15 border border-[#06b6d4]/50 text-xs font-semibold text-cyan-200">간격 적용</button>
-          </div>
-        </div>
-        <div class="lg:col-span-8 flex flex-col gap-3">
-          <div id="dca-breach-banner" class="hidden px-4 py-3 rounded-xl bg-rose-500/15 border border-rose-500/60 text-xs text-rose-200">
-            <strong class="text-rose-400">⚠️ 조기 드로다운 한도 초과:</strong> <span id="dca-breach-text"></span>
-          </div>
-          <div class="card p-4 flex flex-col gap-3">
-            <div class="relative h-14 flex items-center px-4 select-none">
-              <div class="w-full h-2 rounded-full bg-gradient-to-r from-rose-500/40 via-amber-500/30 to-emerald-500/40 relative" id="dca-map-track">
-                <div id="dca-map-markers" class="inset-0"></div>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono text-xs pt-1 border-t border-[#1e293b]">
-              <div class="subcard px-3 py-2"><div class="text-[10px] text-slate-400">최종 평단가</div><div id="dca-sum-avg" class="font-bold text-amber-300 mt-0.5">--</div></div>
-              <div class="subcard px-3 py-2 border-rose-500/40"><div class="text-[10px] text-rose-300">드로다운 한도</div><div id="dca-sum-liq" class="font-bold text-rose-400 mt-0.5">--</div></div>
-              <div class="subcard px-3 py-2"><div class="text-[10px] text-slate-400">총 규모</div><div id="dca-sum-size" class="font-bold text-white mt-0.5">--</div></div>
-              <div class="subcard px-3 py-2"><div class="text-[10px] text-slate-400">왕복 수수료</div><div id="dca-sum-fee" class="font-bold text-slate-200 mt-0.5">$0.00</div></div>
-              <div class="subcard px-3 py-2"><div class="text-[10px] text-slate-400">남은 버퍼</div><div id="dca-sum-buffer" class="font-bold text-emerald-400 mt-0.5">--</div></div>
-            </div>
-          </div>
-          <div class="card p-4 overflow-x-auto">
-            <table class="w-full text-left border-collapse font-mono text-xs">
-              <thead>
-                <tr class="border-b border-[#1e293b] text-[11px] text-slate-400">
-                  <th class="py-2 px-2">회차</th><th class="py-2 px-2">진입가</th><th id="dca-th-gap" class="py-2 px-2">간격(%)</th><th id="dca-th-alloc" class="py-2 px-2">비중(%)</th><th class="py-2 px-2">규모</th><th class="py-2 px-2">누적 평단</th><th class="py-2 px-2">손익</th><th class="py-2 px-2">버퍼</th><th class="py-2 px-2 text-right">상태</th>
-                </tr>
-              </thead>
-              <tbody id="dca-table-body" class="divide-y divide-[#1a2332]"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- WEBHOOK MODAL -->
-  <div id="webhook-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="card max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-4 shadow-2xl border-cyan-500/40">
-      <div class="flex items-center justify-between border-b border-[#1e293b] pb-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <h3 class="text-base font-bold text-white">TradingView Webhook Live Receiver</h3>
-            <span id="tv-conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">LISTENING</span>
-          </div>
-          <p class="text-xs text-slate-400 mt-0.5">TradingView 알람을 실시간 수신하고 5m/15m/1h 다이아몬드 및 최근 3개 로그를 표시합니다.</p>
-        </div>
-        <button onclick="toggleWebhookModal(false)" class="px-2.5 py-1 rounded-lg bg-[#0d1219] text-slate-400 hover:text-white text-xs font-mono">✕</button>
-      </div>
-      <div class="subcard p-3.5 flex flex-col gap-2.5">
-        <div class="flex items-center justify-between">
-          <label class="text-xs font-semibold text-cyan-300">1. Webhook Endpoint URL</label>
-          <button onclick="resetDefaultCloudUrl()" class="text-[11px] font-mono text-slate-400 hover:text-cyan-300 underline">기본 Cloudflare 주소 복원</button>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="tv-webhook-url-input" type="text" value="https://tv-webhook.korpride.workers.dev/" class="flex-1 bg-[#0b0f14] border border-[#1e293b] rounded-lg px-3 py-2 text-xs font-mono text-white" />
-          <button id="toggle-polling-btn" onclick="toggleBridgePolling()" class="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500 text-xs font-bold text-emerald-300 shrink-0">Auto-Listen Active</button>
-        </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
-          <span id="tv-last-received-text" class="text-slate-400">수신 대기 중...</span>
-          <button onclick="testWebhookSignal()" class="px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-semibold">⚡ Test Green Dot Signal</button>
-        </div>
-      </div>
-      <div class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-300">2. TradingView 알람 Message JSON:</span>
-          <button onclick="copyElementText('tv-json-template', 'JSON 복사 완료!')" class="px-2.5 py-1 rounded bg-[#06b6d4]/20 text-[#06b6d4] text-xs font-semibold">Copy JSON</button>
-        </div>
-        <pre id="tv-json-template" class="subcard p-3 text-xs font-mono text-cyan-200 overflow-x-auto">{
-  "ticker": "{{ticker}}",
-  "interval": "{{interval}}",
-  "close": {{close}},
-  "time": "{{time}}",
-  "signal": "MC Blood Diamond",
-  "side": "Short"
-}</pre>
-      </div>
-    </div>
   </div>
 
   <script>
-    const ASSET_CONFIG = {
-      BTC: { symbol: 'BTCUSDT', coin: 'BTC', decimals: 1, fallbackPrice: 96420.0 },
-      ETH: { symbol: 'ETHUSDT', coin: 'ETH', decimals: 2, fallbackPrice: 3420.50 },
-      SOL: { symbol: 'SOLUSDT', coin: 'SOL', decimals: 2, fallbackPrice: 214.80 },
-      XRP: { symbol: 'XRPUSDT', coin: 'XRP', decimals: 4, fallbackPrice: 2.4250 }
-    };
-    const ALL_TIMEFRAMES = ['1m', '3m', '5m', '15m', '1h', '4h'];
-    const TF_MS = { '1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '1h': 3600000, '4h': 14400000 };
-    const STYLE_TFS = { SCALP: ['1m', '3m', '5m', '15m'], INTRA: ['15m', '1h', '4h'], SWING: ['1h', '4h'], ALL: ['1m', '3m', '5m', '15m', '1h', '4h'] };
-    const EQUITY_STEPS = [10000, 25000, 50000, 100000];
-    const EQUITY_STORAGE_KEY = 'ff_cortex_manual_equity';
-    const DEFAULT_CLOUD_WEBHOOK = 'https://tv-webhook.korpride.workers.dev/';
-    const TV_STORAGE_KEY = 'ff_cortex_tv_webhook_url';
-    const TV_AUTO_KEY = 'ff_cortex_tv_webhook_auto';
+    const WORKER_URL = "https://tv-webhook.korpride.workers.dev";
+    const TFS = ["5m", "15m", "1h"];
 
-    const state = {
-      asset: 'BTC', style: 'ALL', chartTfOverride: null, extendedHistory: true,
-      equityIndex: 0, equity: 10000, livePrice: 0, change24h: 0,
-      candlesByTf: {}, analysesByTf: {}, activePlan: null,
-      mcOverride: null, isPollingBridge: false, bridgeTimer: null,
-      ws: null, wsPingTimer: null, chimeEnabled: true, supSecondsLeft: 300,
-      walletAddress: '', walletTimer: null,
-      activePosition: { source: 'DEMO', coin: 'BTC', side: 'Short', entry: 0, size: 0.15, leverage: 5, trailStop: 0 },
-      hoverIndex: -1, _lastTvKey: ''
-    };
+    let activeTf = "15m";
+    let latestState = null;
+    let fallbackSpotPrice = null;
+    let hlPosition = null;
+    let hlEquity = null;
+    let countdownSec = 300;
 
-    function formatPrice(val, decimals = ASSET_CONFIG[state.asset].decimals) {
-      if (!val || isNaN(val)) return '--';
-      return '$' + Number(val).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    function minutesAgo(iso) {
+      if (!iso) return "--";
+      const mins = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000));
+      return `${mins}m ago`;
     }
-    function formatSignedDollar(val) {
-      return (val >= 0 ? '+' : '-') + '$' + Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function fmtPrice(v) {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? `$${n.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}` : "--";
     }
-    function showToast(msg) {
-      const banner = document.getElementById('toast-banner');
-      document.getElementById('toast-message').textContent = msg;
-      banner.classList.remove('hidden'); banner.classList.add('flex');
-      clearTimeout(banner._t);
-      banner._t = setTimeout(() => { banner.classList.add('hidden'); banner.classList.remove('flex'); }, 3000);
-    }
-    function copyTextToClipboard(text, msg) {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); showToast(msg || 'Copied!'); } catch (e) {}
-      document.body.removeChild(ta);
-    }
-    function copyElementText(id, msg) {
-      const el = document.getElementById(id);
-      if (el) copyTextToClipboard(el.textContent, msg);
-    }
-    function playChime(urgent = false) {
-      if (!state.chimeEnabled) return;
+
+    async function fetchLiveBtcPrice() {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const notes = urgent ? [587.33, 440, 349.23] : [523.25, 659.25, 783.99];
-        notes.forEach((f, i) => {
-          const osc = ctx.createOscillator(); const gain = ctx.createGain();
-          osc.type = 'sine'; osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.11);
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.11);
-          gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + i * 0.11 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.11 + 0.25);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.11); osc.stop(ctx.currentTime + i * 0.11 + 0.28);
+        const res = await fetch("https://api.coinbase.com/v2/prices/BTC-USD/spot", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          const p = Number(json?.data?.amount);
+          if (Number.isFinite(p) && p > 0) {
+            fallbackSpotPrice = p;
+            return p;
+          }
+        }
+      } catch (_) {}
+      return fallbackSpotPrice;
+    }
+
+    async function fetchHyperliquidPosition() {
+      const addr = (localStorage.getItem("ff_cortex_hl_wallet") || "").trim();
+      const input = document.getElementById("hl-wallet-input");
+      if (input && !input.value && addr) input.value = addr;
+
+      if (!addr || !addr.startsWith("0x")) {
+        hlPosition = null;
+        hlEquity = null;
+        document.getElementById("hl-equity").textContent = "DEMO MODE";
+        document.getElementById("hl-pos").textContent = "NO LIVE WALLET";
+        document.getElementById("hl-entry").textContent = "--";
+        document.getElementById("hl-upnl").textContent = "--";
+        document.getElementById("guard-mode").textContent = "DEMO / UNSYNCED";
+        document.getElementById("guard-mode").className = "badge warn";
+        return;
+      }
+
+      try {
+        const res = await fetch("https://api.hyperliquid.xyz/info", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "clearinghouseState", user: addr })
         });
-      } catch (e) {}
-    }
-    function toggleAudioChime() {
-      state.chimeEnabled = !state.chimeEnabled;
-      document.getElementById('chime-icon').textContent = state.chimeEnabled ? '🔔' : '🔕';
-      document.getElementById('chime-label').textContent = state.chimeEnabled ? 'Sound On' : 'Muted';
-      if (state.chimeEnabled) playChime(false);
-    }
-    function toggleWebhookModal(show) {
-      const m = document.getElementById('webhook-modal');
-      m.classList.toggle('hidden', !show); m.classList.toggle('flex', show);
-    }
-
-    async function fetchHyperliquidChunk(coin, interval, startTime, endTime) {
-      const res = await fetch('https://api.hyperliquid.xyz/info', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'candleSnapshot', req: { coin, interval, startTime, endTime } })
-      });
-      const raw = await res.json();
-      if (!Array.isArray(raw)) return [];
-      return raw.map(c => ({ t: Number(c.t), o: parseFloat(c.o), h: parseFloat(c.h), l: parseFloat(c.l), c: parseFloat(c.c), v: parseFloat(c.v) }));
-    }
-    async function fetchHyperliquidCandles(coin, interval, barCount = 1800) {
-      const endTime = Date.now(), step = TF_MS[interval], chunkSize = 450, numChunks = Math.ceil(barCount / chunkSize);
-      try {
-        const promises = [];
-        for (let c = numChunks - 1; c >= 0; c--) {
-          const cEnd = endTime - c * chunkSize * step;
-          promises.push(fetchHyperliquidChunk(coin, interval, cEnd - chunkSize * step, cEnd - (c > 0 ? 1 : 0)));
-        }
-        const merged = [];
-        for (const bar of (await Promise.all(promises)).flat().sort((a, b) => a.t - b.t)) {
-          if (!merged.length || merged[merged.length - 1].t !== bar.t) merged.push(bar);
-        }
-        if (merged.length < 30) throw new Error('Too few bars');
-        return merged;
-      } catch (e) {
-        const base = state.livePrice || ASSET_CONFIG[coin].fallbackPrice;
-        const now = Date.now(), out = [];
-        let px = base;
-        for (let i = 0; i <= 500; i++) {
-          const c = px, o = c * (1 + (Math.random() - 0.5) * 0.002);
-          out.unshift({ t: now - i * step, o, h: Math.max(o, c) * 1.001, l: Math.min(o, c) * 0.999, c, v: 100 });
-          px = o;
-        }
-        return out;
-      }
-    }
-    function connectHyperliquidWebSocket(coin) {
-      if (state.ws) { try { state.ws.close(); } catch (e) {} }
-      clearInterval(state.wsPingTimer);
-      const txt = document.getElementById('hl-ws-text');
-      txt.textContent = 'Connecting...';
-      try {
-        const ws = new WebSocket('wss://api.hyperliquid.xyz/ws');
-        state.ws = ws;
-        ws.onopen = () => {
-          txt.textContent = 'Hyperliquid Live';
-          ws.send(JSON.stringify({ method: 'subscribe', subscription: { type: 'trades', coin } }));
-          state.wsPingTimer = setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ method: 'ping' })); }, 25000);
-        };
-        ws.onmessage = evt => {
-          try {
-            const msg = JSON.parse(evt.data);
-            if (msg.channel === 'trades' && Array.isArray(msg.data) && msg.data.length > 0) {
-              const px = parseFloat(msg.data[msg.data.length - 1].px);
-              if (px > 0) {
-                state.livePrice = px;
-                ALL_TIMEFRAMES.forEach(tf => {
-                  const bars = state.candlesByTf[tf];
-                  if (bars && bars.length) { const b = bars[bars.length - 1]; b.c = px; if (px > b.h) b.h = px; if (px < b.l) b.l = px; }
-                });
-                updateLiveHeader(); updatePositionPnL(); drawCipherChart();
-              }
-            }
-          } catch (e) {}
-        };
-        ws.onclose = () => { txt.textContent = 'Reconnecting...'; setTimeout(() => { if (state.asset === coin) connectHyperliquidWebSocket(coin); }, 3000); };
-      } catch (e) { txt.textContent = 'Live Snapshot Mode'; }
-    }
-    function updateLiveHeader() {
-      document.getElementById('live-mark-price').textContent = formatPrice(state.livePrice);
-      const chg = document.getElementById('live-24h-change');
-      chg.textContent = `${state.change24h >= 0 ? '+' : ''}${state.change24h.toFixed(2)}%`;
-      chg.className = state.change24h >= 0 ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold';
-    }
-
-    function ema(arr, len) {
-      const k = 2 / (len + 1), out = [arr[0]];
-      for (let i = 1; i < arr.length; i++) out.push(arr[i] * k + out[i - 1] * (1 - k));
-      return out;
-    }
-    function sma(arr, len) {
-      const out = []; let sum = 0;
-      for (let i = 0; i < arr.length; i++) { sum += arr[i]; if (i >= len) sum -= arr[i - len]; out.push(sum / Math.min(i + 1, len)); }
-      return out;
-    }
-    function computeIndicators(bars) {
-      const hlc3 = bars.map(b => (b.h + b.l + b.c) / 3), closes = bars.map(b => b.c);
-      const esa = ema(hlc3, 9), d = ema(hlc3.map((v, i) => Math.abs(v - esa[i])), 9);
-      const ci = hlc3.map((v, i) => (d[i] === 0 ? 0 : (v - esa[i]) / (0.015 * d[i])));
-      const wt1 = ema(ci, 12), wt2 = sma(wt1, 3);
-      const mfi = ema(bars.map(b => ((b.c - b.o) / Math.max(1e-9, b.h - b.l)) * 55), 14);
-      const ema21 = ema(closes, 21), ema55 = ema(closes, 55);
-      const tr = bars.map((b, i) => i === 0 ? b.h - b.l : Math.max(b.h - b.l, Math.abs(b.h - bars[i - 1].c), Math.abs(b.l - bars[i - 1].c)));
-      const atr = ema(tr, 14);
-      const dots = new Array(bars.length).fill(null);
-      for (let i = 2; i < bars.length; i++) {
-        if (wt1[i - 1] <= wt2[i - 1] && wt1[i] > wt2[i] && wt1[i] < -5 && bars[i].c > ema55[i] && ema21[i] > ema55[i] && mfi[i] > 1) dots[i] = 'BUY';
-        else if (wt1[i - 1] >= wt2[i - 1] && wt1[i] < wt2[i] && wt1[i] > 5 && bars[i].c < ema55[i] && ema21[i] < ema55[i] && mfi[i] < -1) dots[i] = 'SELL';
-      }
-      return { wt1, wt2, mfi, ema21, ema55, atr, dots };
-    }
-
-    function analyzeTf(tf) {
-      const bars = state.candlesByTf[tf];
-      if (!bars || bars.length < 60) return null;
-      const ind = computeIndicators(bars), i = bars.length - 1, price = bars[i].c;
-      const wt1 = ind.wt1[i], wt2 = ind.wt2[i], mfi = ind.mfi[i], atr = ind.atr[i], trendUp = ind.ema21[i] >= ind.ema55[i];
-      let score = (wt1 > wt2 ? 2.5 : -2.5) + (mfi >= 0 ? 2 : -2) + (trendUp ? 2.5 : -2.5);
-      let signalLabel = score >= 0 ? 'Trend + Money Flow Long' : 'Trend + Money Flow Short';
-      const ov = state.mcOverride;
-      if (ov) {
-        const isLongOv = ov.side === 'Long';
-        score += isLongOv ? 6 : (ov.isStrong ? -12 : -6);
-        signalLabel = ov.isStrong && !isLongOv ? `STRONG SHORT • ${ov.label}` : ov.label;
-      }
-      const direction = score >= 0 ? 'Long' : 'Short', isLong = direction === 'Long';
-      let matches = 0, wins = 0;
-      for (let k = 55; k < i - 42; k++) {
-        const cond = isLong ? (ind.wt1[k] > ind.wt2[k] && ind.wt1[k] < -5 && bars[k].c > ind.ema55[k] && ind.ema21[k] > ind.ema55[k] && ind.mfi[k] > 1) : (ind.wt1[k] < ind.wt2[k] && ind.wt1[k] > 5 && bars[k].c < ind.ema55[k] && ind.ema21[k] < ind.ema55[k] && ind.mfi[k] < -1);
-        if (cond) {
-          matches++;
-          const e = bars[k].c, sd = Math.max(e * 0.006, ind.atr[k] * 2.4);
-          let sl = isLong ? e - sd : e + sd;
-          const beTrigger = isLong ? e + sd * 1.1 : e - sd * 1.1, tp = isLong ? e + sd * 1.6 : e - sd * 1.6;
-          for (let j = 1; j <= 42; j++) {
-            if (isLong) { if (bars[k + j].h >= beTrigger && sl < e) sl = e; if (bars[k + j].l <= sl) break; if (bars[k + j].h >= tp) { wins++; break; } }
-            else { if (bars[k + j].l <= beTrigger && sl > e) sl = e; if (bars[k + j].h >= sl) break; if (bars[k + j].l <= tp) { wins++; break; } }
-          }
-        }
-      }
-      const baseWin = matches >= 6 ? (wins / matches) * 100 : 65;
-      const strongBonus = ov && ov.isStrong && !isLong ? 14 : (ov ? 8 : 0);
-      const probability = Math.max(48, Math.min(96, Math.round(baseWin * 0.8 + Math.abs(score) * 2 + strongBonus)));
-      const stopDist = Math.max(price * 0.006, atr * 2.4), entry = price;
-      const stop = isLong ? entry - stopDist : entry + stopDist;
-      const tp1 = isLong ? entry + stopDist * 1.6 : entry - stopDist * 1.6;
-      const tp2 = isLong ? entry + stopDist * 2.6 : entry - stopDist * 2.6;
-      const size = (state.equity * 0.01) / stopDist;
-      const leverage = Math.max(2, Math.min(20, Math.ceil(((size * entry) / state.equity) * 1.5)));
-      return { tf, direction, probability, signalLabel, entry, stop, tp1, tp2, size, leverage, matches, wins, wt1, wt2, mfi, trendUp, ind, isStrongShort: Boolean(ov && ov.isStrong && !isLong) };
-    }
-
-    async function loadCoinData(notify = false) {
-      const coin = state.asset;
-      const arr = await Promise.all(ALL_TIMEFRAMES.map(tf => fetchHyperliquidCandles(coin, tf, 1800)));
-      ALL_TIMEFRAMES.forEach((tf, idx) => { state.candlesByTf[tf] = arr[idx]; });
-      const b1m = state.candlesByTf['1m']; if (b1m && b1m.length) state.livePrice = b1m[b1m.length - 1].c;
-      const b1h = state.candlesByTf['1h']; if (b1h && b1h.length >= 25) state.change24h = ((state.livePrice - b1h[b1h.length - 25].c) / b1h[b1h.length - 25].c) * 100;
-      if (state.activePosition.source === 'DEMO' && (state.activePosition.coin !== coin || !state.activePosition.entry)) {
-        const px = state.livePrice;
-        state.activePosition = { source: 'DEMO', coin, side: 'Short', entry: px * 1.003, size: coin === 'BTC' ? 0.15 : coin === 'ETH' ? 2.5 : coin === 'SOL' ? 35 : 2500, leverage: 5, trailStop: px * 1.018 };
-      }
-      runFullAnalysis(notify); renderPastResults(); connectHyperliquidWebSocket(coin);
-    }
-
-    function runFullAnalysis(notify = false) {
-      ALL_TIMEFRAMES.forEach(tf => { state.analysesByTf[tf] = analyzeTf(tf); });
-      const targetTfs = state.chartTfOverride ? [state.chartTfOverride] : STYLE_TFS[state.style];
-      const pool = targetTfs.map(tf => state.analysesByTf[tf]).filter(Boolean);
-      if (!pool.length) return;
-      pool.sort((a, b) => b.probability - a.probability);
-      const best = pool[0];
-      const all = ALL_TIMEFRAMES.map(tf => state.analysesByTf[tf]).filter(Boolean);
-      best.agree = all.filter(p => p.direction === best.direction).length; best.total = all.length;
-      state.activePlan = best;
-
-      const isLong = best.direction === 'Long';
-      document.getElementById('plan-coin-badge').textContent = state.asset;
-      document.getElementById('plan-header-title').textContent = `${state.asset} Live Trade Plan`;
-      document.getElementById('historical-matches-text').textContent = `Backtest Wins: ${best.wins}/${best.matches}`;
-      document.getElementById('plan-probability').textContent = `${best.probability}%`;
-      const dirEl = document.getElementById('plan-direction');
-      dirEl.textContent = best.isStrongShort ? 'STRONG SHORT' : best.direction;
-      dirEl.className = `text-2xl font-mono font-extrabold mt-1 ${isLong ? 'text-emerald-400' : (best.isStrongShort ? 'text-rose-300' : 'text-rose-400')}`;
-      document.getElementById('plan-tf-sub').textContent = state.chartTfOverride ? `Locked to ${best.tf} chart` : `Best on ${best.tf} chart`;
-      updateChartTfButtons();
-
-      document.getElementById('plan-entry').textContent = formatPrice(best.entry);
-      document.getElementById('plan-signal-label').textContent = best.signalLabel;
-      document.getElementById('plan-stop').textContent = formatPrice(best.stop);
-      document.getElementById('plan-stop-sub').textContent = `Max loss: $${(state.equity * 0.01).toLocaleString()}`;
-      document.getElementById('plan-tp1').textContent = formatPrice(best.tp1);
-      document.getElementById('plan-tp2-sub').textContent = `Runner TP2: ${formatPrice(best.tp2)}`;
-      const usdSize = best.size * best.entry, initMargin = usdSize / best.leverage;
-      document.getElementById('plan-size').textContent = `$${Math.round(usdSize).toLocaleString('en-US')}`;
-      document.getElementById('plan-leverage').textContent = `Margin: $${Math.round(initMargin).toLocaleString('en-US')} @ ${best.leverage}x • ${best.size.toFixed(3)} ${state.asset}`;
-      document.getElementById('plan-confluence-pill').textContent = `${best.agree}/${all.length} Timeframes Agree`;
-      document.getElementById('plain-english-why').textContent = state.mcOverride
-        ? `Using ${state.mcOverride.label} on ${state.asset} (${best.tf} chart)${best.isStrongShort ? ' with Strong Short confluence bonus.' : '.'}`
-        : `${best.tf} trend is pointing ${best.trendUp ? 'up' : 'down'} with ${isLong ? 'bullish' : 'bearish'} momentum wave.`;
-
-      updateLiveHeader(); runSupervisionCycle(false); drawCipherChart();
-      if (notify) showToast(`Updated ${state.asset} plan: ${best.direction} (${best.probability}%)`);
-    }
-
-    function toggleHistoryDepth() { state.extendedHistory = !state.extendedHistory; document.getElementById('history-depth-btn').textContent = state.extendedHistory ? 'History: Extended (2x)' : 'History: Recent (1x)'; renderPastResults(); }
-    function renderPastResults() {
-      const periods = state.extendedHistory
-        ? [{ label: '24 Hours', tf: '1m', bars: 1500 }, { label: '3.5 Days', tf: '3m', bars: 1700 }, { label: '7 Days', tf: '15m', bars: 727 }, { label: '14 Days', tf: '1h', bars: 391 }, { label: '30 Days', tf: '1h', bars: 775 }, { label: '70 Days', tf: '1h', bars: 1750 }, { label: '6 Months', tf: '4h', bars: 1135 }, { label: '9 Months', tf: '4h', bars: 1700 }]
-        : [{ label: '9 Hours', tf: '1m', bars: 600 }, { label: '21 Hours', tf: '3m', bars: 480 }, { label: '1 Day', tf: '15m', bars: 150 }, { label: '7 Days', tf: '1h', bars: 220 }, { label: '15 Days', tf: '1h', bars: 415 }, { label: '30 Days', tf: '1h', bars: 775 }, { label: '3 Months', tf: '4h', bars: 595 }, { label: '6 Months', tf: '4h', bars: 1135 }];
-      const risk = state.equity * 0.01;
-      document.getElementById('backtest-equity-note').textContent = `Account: $${state.equity.toLocaleString()} ($${risk.toLocaleString()} risk/trade)`;
-      document.getElementById('backtest-cards-grid').innerHTML = periods.map(p => {
-        const slice = (state.candlesByTf[p.tf] || []).slice(-p.bars);
-        if (slice.length < 60) return '';
-        const ind = computeIndicators(slice);
-        let net = 0, trades = 0, wins = 0, i = 55;
-        while (i < slice.length - 42) {
-          const dot = ind.dots[i]; if (!dot) { i++; continue; }
-          const isLong = dot === 'BUY', e = slice[i].c, sd = Math.max(e * 0.006, ind.atr[i] * 2.4);
-          let sl = isLong ? e - sd : e + sd, movedToBe = false, r = 0, barsHeld = 42;
-          const beTrigger = isLong ? e + sd * 1.1 : e - sd * 1.1, tp = isLong ? e + sd * 1.6 : e - sd * 1.6;
-          for (let j = 1; j <= 42; j++) {
-            if (isLong) { if (!movedToBe && slice[i + j].h >= beTrigger) { sl = e; movedToBe = true; } if (slice[i + j].l <= sl) { r = movedToBe ? -0.04 : -1.04; barsHeld = j; break; } if (slice[i + j].h >= tp) { r = 1.56; wins++; barsHeld = j; break; } }
-            else { if (!movedToBe && slice[i + j].l <= beTrigger) { sl = e; movedToBe = true; } if (slice[i + j].h >= sl) { r = movedToBe ? -0.04 : -1.04; barsHeld = j; break; } if (slice[i + j].l <= tp) { r = 1.56; wins++; barsHeld = j; break; } }
-          }
-          trades++; net += r * risk; i += Math.max(4, barsHeld);
-        }
-        const wr = trades ? Math.round((wins / trades) * 100) : 0;
-        return `<div class="subcard p-3 flex flex-col justify-between"><div class="flex justify-between text-xs font-mono"><span class="font-bold text-white">${p.label}</span><span class="text-slate-500">${p.tf}</span></div><div class="text-base font-mono font-extrabold mt-1.5 ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatSignedDollar(net)}</div><div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1"><span>${trades} trades</span><span>${wr}% wins</span></div></div>`;
-      }).join('');
-    }
-
-    function triggerManualMcDot(label, side, isStrong = false) {
-      state.mcOverride = { label, side, isStrong: Boolean(isStrong) };
-      const badge = document.getElementById('active-mc-badge');
-      badge.textContent = label;
-      badge.className = side === 'Long' ? 'px-2 py-0.5 rounded font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 font-bold' : 'px-2 py-0.5 rounded font-mono text-[11px] bg-rose-500/20 text-rose-300 border border-rose-500/50 font-bold';
-      const strongBadge = document.getElementById('strong-short-fixed-badge');
-      if (strongBadge) strongBadge.classList.toggle('hidden', !(isStrong && side !== 'Long'));
-      playChime(false); runFullAnalysis(true);
-    }
-    function clearMcOverride() {
-      state.mcOverride = null;
-      const badge = document.getElementById('active-mc-badge');
-      badge.textContent = 'Auto Oscillator Mode';
-      badge.className = 'px-2 py-0.5 rounded font-mono text-[11px] bg-[#0b0f14] text-slate-400 border border-[#1e293b]';
-      const strongBadge = document.getElementById('strong-short-fixed-badge');
-      if (strongBadge) strongBadge.classList.add('hidden');
-      runFullAnalysis(true);
-    }
-
-    async function syncHyperliquidWallet() {
-      const addr = document.getElementById('hl-wallet-input').value.trim();
-      if (!addr || !addr.startsWith('0x') || addr.length < 40) { showToast('Paste a valid 0x... Hyperliquid wallet address.'); return; }
-      state.walletAddress = addr;
-      await pollHyperliquidWallet();
-      clearInterval(state.walletTimer);
-      state.walletTimer = setInterval(pollHyperliquidWallet, 15000);
-    }
-    async function pollHyperliquidWallet() {
-      if (!state.walletAddress) return;
-      try {
-        const res = await fetch('https://api.hyperliquid.xyz/info', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'clearinghouseState', user: state.walletAddress }) });
+        if (!res.ok) return;
         const data = await res.json();
-        const open = (data.assetPositions || []).filter(p => parseFloat(p.position.szi) !== 0);
-        if (!open.length) { document.getElementById('hl-wallet-status').textContent = 'Connected (0 open)'; return; }
-        const chosen = open.find(p => p.position.coin === state.asset) || open[0];
-        const pos = chosen.position, szi = parseFloat(pos.szi), side = szi > 0 ? 'Long' : 'Short', entry = parseFloat(pos.entryPx);
-        state.activePosition = { source: 'LIVE', coin: pos.coin, side, entry, size: Math.abs(szi), leverage: pos.leverage ? Number(pos.leverage.value || 5) : 5, trailStop: side === 'Long' ? entry * 0.985 : entry * 1.015 };
-        document.getElementById('hl-wallet-status').textContent = 'Live Wallet Synced';
-        updatePositionPnL(); runSupervisionCycle(true);
-      } catch (e) {}
+        hlEquity = Number(data?.marginSummary?.accountValue || 0);
+        document.getElementById("hl-equity").textContent = `$${hlEquity.toFixed(2)}`;
+
+        const btcAsset = (data?.assetPositions || []).find(
+          (item) => item?.position?.coin === "BTC" && Number(item?.position?.szi) !== 0
+        );
+
+        if (btcAsset) {
+          const p = btcAsset.position;
+          const szi = Number(p.szi);
+          const side = szi > 0 ? "long" : "short";
+          const entryPx = Number(p.entryPx || 0);
+          const upnl = Number(p.unrealizedPnl || 0);
+          const lev = p.leverage?.value ? `${p.leverage.value}x` : "";
+          hlPosition = { side, size: Math.abs(szi), entryPx, upnl, lev };
+
+          document.getElementById("hl-pos").innerHTML =
+            `<span class="${side === "long" ? "pill-long" : "pill-short"}">${side.toUpperCase()} ${Math.abs(szi)} BTC</span>`;
+          document.getElementById("hl-entry").textContent = `${fmtPrice(entryPx)} ${lev}`;
+          document.getElementById("hl-upnl").innerHTML =
+            `<span class="${upnl >= 0 ? "pill-long" : "pill-short"}">${upnl >= 0 ? "+" : ""}$${upnl.toFixed(2)}</span>`;
+        } else {
+          hlPosition = null;
+          document.getElementById("hl-pos").textContent = "FLAT (0 BTC)";
+          document.getElementById("hl-entry").textContent = "--";
+          document.getElementById("hl-upnl").textContent = "$0.00";
+        }
+
+        document.getElementById("guard-mode").textContent = "HYPERLIQUID LIVE";
+        document.getElementById("guard-mode").className = "badge long";
+      } catch (_) {}
     }
-    function updatePositionPnL() {
-      const pos = state.activePosition, mark = pos.coin === state.asset ? state.livePrice : pos.entry;
-      if (!pos.entry || !mark) return;
-      const isLong = pos.side === 'Long', pnl = isLong ? (mark - pos.entry) * pos.size : (pos.entry - mark) * pos.size;
-      const margin = (pos.entry * pos.size) / Math.max(1, pos.leverage), roe = margin > 0 ? (pnl / margin) * 100 : 0;
-      document.getElementById('sup-pos-title').textContent = `${pos.coin} ${pos.side}`;
-      document.getElementById('sup-pos-entry').textContent = `@ ${formatPrice(pos.entry)}`;
-      const pnlEl = document.getElementById('sup-pos-pnl');
-      pnlEl.textContent = formatSignedDollar(pnl); pnlEl.className = `text-xs font-bold mt-0.5 ${pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      document.getElementById('sup-pos-roe').textContent = `${roe >= 0 ? '+' : ''}${roe.toFixed(1)}%`;
-      document.getElementById('sup-trail-stop').textContent = formatPrice(pos.trailStop);
+
+    function getEffectivePrice(state) {
+      return (
+        Number(state?.mark_price) ||
+        Number(fallbackSpotPrice) ||
+        Number(state?.latest_webhook?.price) ||
+        0
+      );
     }
-    function runSupervisionCycle(manual = false) {
-      state.supSecondsLeft = 300;
-      const pos = state.activePosition, isLong = pos.side === 'Long';
-      const plans = ALL_TIMEFRAMES.map(tf => state.analysesByTf[tf]).filter(Boolean);
-      if (!plans.length) return;
-      const agree = plans.filter(p => p.direction === pos.side).length;
-      const bullPct = Math.round((plans.filter(p => p.direction === 'Long').length / plans.length) * 100);
-      document.getElementById('dbsi-bull-pct').textContent = `${bullPct}% Bull`;
-      document.getElementById('dbsi-bear-pct').textContent = `${100 - bullPct}% Bear`;
-      document.getElementById('dbsi-bull-bar').style.width = `${bullPct}%`;
-      const mark = state.livePrice || pos.entry, badge = document.getElementById('sup-directive-badge');
-      let advice = '';
-      if (agree <= 2) {
-        badge.textContent = 'TIGHTEN STOP'; badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
-        pos.trailStop = isLong ? Math.min(mark * 0.999, pos.trailStop + (mark - pos.trailStop) * 0.35) : Math.max(mark * 1.001, pos.trailStop - (pos.trailStop - mark) * 0.35);
-        advice = `Momentum shifting against ${pos.side.toLowerCase()} (${agree}/${plans.length} agree). Stop tightened to ${formatPrice(pos.trailStop)}.`;
-        if (manual) playChime(true);
-      } else {
-        badge.textContent = 'HOLD'; badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
-        advice = `${pos.coin} ${pos.side.toLowerCase()} healthy (${agree}/${plans.length} agree). Holding stop at ${formatPrice(pos.trailStop)}.`;
-        if (manual) playChime(false);
+
+    function renderMtfCards(state) {
+      const container = document.getElementById("mtf-cards");
+      const logs = state?.logs || [];
+      const diamonds = state?.diamonds_by_tf || {};
+
+      container.innerHTML = TFS.map((tf) => {
+        const lastLog = logs.find((l) => l.text.startsWith(`[${tf}]`));
+        const statsObj = state?.signal_stats?.[tf] || {};
+        const totals = Object.values(statsObj).reduce(
+          (acc, s) => {
+            acc.trades += s.trades || 0;
+            acc.wins += s.wins || 0;
+            return acc;
+          },
+          { trades: 0, wins: 0 }
+        );
+        const wrText = totals.trades > 0 ? `${((totals.wins / totals.trades) * 100).toFixed(1)}% (${totals.wins}/${totals.trades})` : "집계 대기 중";
+        const sideBadge = lastLog
+          ? `<span class="badge ${lastLog.side === "short" ? "short" : "long"}">${lastLog.side.toUpperCase()}</span>`
+          : `<span class="badge neutral">NO SIGNAL</span>`;
+
+        return `
+          <div class="metric" style="${tf === activeTf ? "border-color:#3b82f6;" : ""}">
+            <div class="row">
+              <strong>${tf.toUpperCase()} SCANNER</strong>
+              ${sideBadge}
+            </div>
+            <div class="muted" style="margin-top:8px;">최근 시그널: ${lastLog ? lastLog.text : "수신 없음"}</div>
+            <div class="muted" style="margin-top:4px;">Blood Diamond: ${minutesAgo(diamonds[tf])}</div>
+            <div class="muted" style="margin-top:4px;">누적 승률: <strong>${wrText}</strong></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderPlanAndGuard(state) {
+      const price = getEffectivePrice(state);
+      document.getElementById("live-price").textContent = fmtPrice(price);
+
+      const override = state?.override;
+      const side = override?.side || "long";
+      const isShort = side === "short";
+      const riskPct = Math.max(0.1, Number(document.getElementById("risk-pct-input").value) || 1.0) / 100;
+      const rr = Number(document.getElementById("rr-select").value) || 2.0;
+
+      document.getElementById("plan-tf-label").textContent = `(Locked to ${activeTf} chart)`;
+      document.getElementById("plan-sl-label").textContent = `STOP LOSS (${(riskPct * 100).toFixed(1)}% R)`;
+      document.getElementById("plan-tp-label").textContent = `TAKE PROFIT (${rr.toFixed(1)}R)`;
+
+      const badge = document.getElementById("plan-side-badge");
+      badge.textContent = side.toUpperCase();
+      badge.className = `badge ${isShort ? "short" : "long"}`;
+
+      if (price > 0) {
+        const stopDist = price * riskPct;
+        const sl = isShort ? price + stopDist : price - stopDist;
+        const tp = isShort ? price - stopDist * rr : price + stopDist * rr;
+        const leg2 = isShort ? price + stopDist * 0.45 : price - stopDist * 0.45;
+        const leg3 = isShort ? price + stopDist * 0.80 : price - stopDist * 0.80;
+
+        document.getElementById("plan-entry").textContent = fmtPrice(price);
+        document.getElementById("plan-sl").textContent = fmtPrice(sl);
+        document.getElementById("plan-tp").textContent = fmtPrice(tp);
+        document.getElementById("dca-leg1").textContent = fmtPrice(price);
+        document.getElementById("dca-leg2").textContent = fmtPrice(leg2);
+        document.getElementById("dca-leg3").textContent = fmtPrice(leg3);
       }
-      updatePositionPnL();
-      document.getElementById('sup-last-updated').textContent = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' }) + ' PST';
-      document.getElementById('sup-latest-advice').textContent = advice;
+
+      document.getElementById("plan-source").textContent = override
+        ? `최신 웹훅 기준: [${override.tf}] ${override.event} (${new Date(override.received_at).toLocaleTimeString()})`
+        : "웹훅 미수신 — 현재가 기준 대기 시나리오";
+
+      const d = state?.diamonds_by_tf || {};
+      for (const tf of TFS) {
+        const el = document.getElementById(`slot-${tf}`);
+        el.textContent = `${tf} Diamond: ${minutesAgo(d[tf])}`;
+        el.classList.toggle("hot", Boolean(d[tf]));
+      }
+
+      // Guard Logic (Webhook vs Active Chart vs Hyperliquid Live Position)
+      const guardSideEl = document.getElementById("guard-side");
+      const guardAdviceEl = document.getElementById("guard-advice");
+
+      if (hlPosition && override && hlPosition.side !== override.side) {
+        guardSideEl.innerHTML = `<span class="pill-short">CONFLICT (${hlPosition.side.toUpperCase()} vs ${override.side.toUpperCase()})</span>`;
+        guardAdviceEl.textContent = `경고: 실계좌는 ${hlPosition.side.toUpperCase()} 보유 중이지만 최신 웹훅은 ${override.side.toUpperCase()}입니다. 리스크 축소 또는 청산 여부를 점검하세요.`;
+      } else if (hlPosition) {
+        guardSideEl.innerHTML = `<span class="${hlPosition.side === "long" ? "pill-long" : "pill-short"}">LIVE ${hlPosition.side.toUpperCase()}</span>`;
+        guardAdviceEl.textContent = `실계좌 ${hlPosition.side.toUpperCase()} 포지션과 최신 시그널 방향이 일치합니다.`;
+      } else if (override) {
+        guardSideEl.textContent = `BTC ${side.toUpperCase()} (Sync)`;
+        guardAdviceEl.textContent = `플랜과 가드를 ${side.toUpperCase()} 기준으로 동기화했습니다. 실계좌 진입 전 손절가(${document.getElementById("plan-sl").textContent})를 먼저 확인하세요.`;
+      } else {
+        guardSideEl.textContent = "NO POSITION";
+        guardAdviceEl.textContent = "수신된 웹훅이 없습니다.";
+      }
+
+      const banner = document.getElementById("align-banner");
+      if (override && override.tf !== activeTf) {
+        banner.className = "align-banner";
+        banner.textContent = `주의: 최신 웹훅은 ${override.tf}에서 수신되었지만 현재 선택된 차트는 ${activeTf}입니다.`;
+      } else if (override) {
+        banner.className = "align-banner ok";
+        banner.textContent = `동기화됨: 플랜·가드·웹훅 모두 ${side.toUpperCase()} (${activeTf}) 기준입니다.`;
+      } else {
+        banner.className = "align-banner";
+        banner.textContent = "수신된 웹훅 이력이 없습니다. TradingView 알람을 연결해 주세요.";
+      }
+
+      const logs = state?.logs || [];
+      const logsEl = document.getElementById("webhook-logs");
+      logsEl.innerHTML = logs.length
+        ? logs.slice(0, 5).map((l) => `<li>${l.text} <span class="muted">(${new Date(l.time).toLocaleTimeString()})</span></li>`).join("")
+        : "<li>아직 수신된 웹훅 로그가 없습니다.</li>";
+
+      const streamWrap = document.getElementById("stream-table-wrap");
+      if (!logs.length) {
+        streamWrap.innerHTML = `<div class="empty" style="margin-top:10px;">저장된 웹훅 스트림이 없습니다.</div>`;
+      } else {
+        streamWrap.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Signal Event</th>
+                <th>Direction</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${logs.slice(0, 15).map((l) => `
+                <tr>
+                  <td class="mono">${new Date(l.time).toLocaleString()}</td>
+                  <td>${l.text}</td>
+                  <td><span class="${l.side === "short" ? "pill-short" : "pill-long"}">${(l.side || "long").toUpperCase()}</span></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
     }
+
+    function renderSignalStats(state) {
+      const tfStats = state?.signal_stats?.[activeTf] || {};
+      const grid = document.getElementById("signal-stats-grid");
+      document.getElementById("stats-tf-sub").textContent =
+        `${activeTf} 실제 수신 웹훅 시그널 기준 집계 (더미 백테스트 제거됨)`;
+
+      const entries = Object.entries(tfStats);
+      const totalTrades = entries.reduce((acc, [, v]) => acc + (v.trades || 0), 0);
+      const totalWins = entries.reduce((acc, [, v]) => acc + (v.wins || 0), 0);
+      const wr = totalTrades > 0 ? ((totalWins / totalTrades) * 100).toFixed(1) : "0.0";
+      document.getElementById("plan-wr").textContent = totalTrades > 0 ? `${wr}% (${totalWins}/${totalTrades})` : "대기 중";
+
+      if (totalTrades === 0) {
+        grid.innerHTML = `<div class="empty" style="grid-column: 1 / -1;">
+          ${activeTf} 시그널 집계 데이터가 아직 없습니다. 웹훅이 쌓이고 정산 주기가 지나면 실제 승률·R값이 표시됩니다.
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = entries.map(([key, v]) => `
+        <div class="metric">
+          <div class="label">${v.label || key}</div>
+          <div class="val mono">${v.winRate.toFixed(1)}% <span class="muted">(${v.wins}/${v.trades})</span></div>
+          <div class="muted" style="margin-top:4px;">Avg R: ${v.avgR >= 0 ? "+" : ""}${v.avgR.toFixed(2)}R · Worst: ${v.mddR.toFixed(2)}R</div>
+        </div>
+      `).join("");
+    }
+
+    function renderAll() {
+      if (!latestState) return;
+      renderMtfCards(latestState);
+      renderPlanAndGuard(latestState);
+      renderSignalStats(latestState);
+    }
+
+    async function pullAll() {
+      await Promise.all([fetchLiveBtcPrice(), fetchHyperliquidPosition()]);
+      try {
+        const res = await fetch(`${WORKER_URL}/state`, { cache: "no-store" });
+        if (!res.ok) throw new Error("bad status");
+        latestState = await res.json();
+        document.getElementById("conn-dot").classList.remove("off");
+        document.getElementById("conn-text").textContent = "WORKER CONNECTED";
+        document.getElementById("last-updated-text").textContent =
+          `Updated: ${new Date().toLocaleTimeString()}`;
+        renderAll();
+      } catch (_) {
+        document.getElementById("conn-dot").classList.add("off");
+        document.getElementById("conn-text").textContent = "WORKER OFFLINE";
+      }
+    }
+
+    document.querySelectorAll("#tf-buttons button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTf = btn.dataset.tf;
+        document.querySelectorAll("#tf-buttons button").forEach((b) => b.classList.toggle("active", b === btn));
+        renderAll();
+      });
+    });
+
+    document.getElementById("risk-pct-input").addEventListener("input", renderAll);
+    document.getElementById("rr-select").addEventListener("change", renderAll);
+
+    document.getElementById("hl-save-btn").addEventListener("click", async () => {
+      const val = document.getElementById("hl-wallet-input").value.trim();
+      localStorage.setItem("ff_cortex_hl_wallet", val);
+      await fetchHyperliquidPosition();
+      renderAll();
+    });
+
+    document.getElementById("hl-clear-btn").addEventListener("click", async () => {
+      localStorage.removeItem("ff_cortex_hl_wallet");
+      document.getElementById("hl-wallet-input").value = "";
+      await fetchHyperliquidPosition();
+      renderAll();
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", () => {
+      countdownSec = 300;
+      pullAll();
+    });
+
+    document.getElementById("reset-btn").addEventListener("click", async () => {
+      if (!confirm("KV에 저장된 웹훅 로그와 시그널 통계를 모두 초기화할까요?")) return;
+      await fetch(`${WORKER_URL}/reset-stats`, { method: "POST" });
+      await pullAll();
+    });
+
     setInterval(() => {
-      state.supSecondsLeft--; if (state.supSecondsLeft <= 0) runSupervisionCycle(true);
-      const m = String(Math.floor(state.supSecondsLeft / 60)).padStart(2, '0'), s = String(state.supSecondsLeft % 60).padStart(2, '0');
-      document.getElementById('sup-countdown').textContent = `${m}:${s}`;
+      countdownSec = countdownSec > 0 ? countdownSec - 1 : 300;
+      const m = String(Math.floor(countdownSec / 60)).padStart(2, "0");
+      const s = String(countdownSec % 60).padStart(2, "0");
+      document.getElementById("guard-timer").textContent = `${m}:${s}`;
+      if (countdownSec === 300) pullAll();
     }, 1000);
 
-    function getWebhookUrl() { return (document.getElementById('tv-webhook-url-input')?.value.trim()) || localStorage.getItem(TV_STORAGE_KEY) || DEFAULT_CLOUD_WEBHOOK; }
-    function resetDefaultCloudUrl() { const i = document.getElementById('tv-webhook-url-input'); if (i) i.value = DEFAULT_CLOUD_WEBHOOK; localStorage.setItem(TV_STORAGE_KEY, DEFAULT_CLOUD_WEBHOOK); startBridgePolling(false); }
-
-    function renderTvSlotsAndHistory(d) {
-      const slots = d.diamondsByTf || {};
-      ['5m', '15m', '1h'].forEach(tf => {
-        const el = document.getElementById(`dm-slot-${tf}`); if (!el) return;
-        const item = slots[tf];
-        if (!item || !item.receivedAt) { el.textContent = `${tf}: --`; el.className = 'px-2 py-0.5 rounded bg-[#0b0f14] border border-[#1e293b] text-slate-400'; return; }
-        const minsAgo = Math.max(0, Math.round((Date.now() - item.receivedAt) / 60000));
-        el.textContent = `${tf}: ${minsAgo}m 전`;
-        el.className = 'px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/50 text-rose-300 font-bold';
-      });
-      const listEl = document.getElementById('tv-recent-3-list');
-      const recent = Array.isArray(d.recent) ? d.recent.slice(0, 3) : [];
-      if (!listEl || !recent.length) return;
-      listEl.innerHTML = recent.map(r => {
-        const t = new Date(r.receivedAt || Date.now()).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit' });
-        const strongTag = r.strength === 'STRONG' ? ' [STRONG]' : '';
-        return `<div class="flex justify-between text-slate-300"><span>[${r.tf || '?'}] ${r.signal || r.side}${strongTag}</span><span class="text-slate-500">${t}</span></div>`;
-      }).join('');
-    }
-
-    function applyIncomingTvAlert(d) {
-      renderTvSlotsAndHistory(d || {});
-      if (!d || (!d.signal && !d.side)) return;
-      const dedupKey = `${d.time || ''}_${d.receivedAt || ''}_${d.signal || ''}_${d.ticker || ''}_${d.interval || ''}_${d.strength || ''}`;
-      if (dedupKey === state._lastTvKey) return;
-      state._lastTvKey = dedupKey;
-      if (d.ticker) { const matched = ['BTC', 'ETH', 'SOL', 'XRP'].find(c => String(d.ticker).toUpperCase().includes(c)); if (matched && matched !== state.asset) selectAsset(matched); }
-      const side = (d.side && String(d.side).toLowerCase().includes('short')) ? 'Short' : 'Long';
-      const rawTf = d.interval ? String(d.interval).trim() : '';
-      const tfTag = rawTf ? `[${rawTf === '60' ? '1h' : (/^\d+$/.test(rawTf) ? rawTf + 'm' : rawTf)}] ` : '';
-      const label = `${tfTag}${d.signal || (side === 'Long' ? 'TV Bullish Webhook' : 'TV Bearish Webhook')}`;
-      const isStrong = String(d.strength || '').toUpperCase() === 'STRONG' || String(d.signal || '').toLowerCase().includes('confluence');
-      const pst = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' PST';
-      const statusEl = document.getElementById('tv-last-received-text');
-      if (statusEl) { statusEl.textContent = `최근 수신: ${d.ticker || state.asset} • ${label}${isStrong ? ' [STRONG]' : ''} (${pst})`; statusEl.className = 'text-emerald-300 font-semibold'; }
-      triggerManualMcDot(label, side, isStrong);
-      showToast(`📡 TV Alert: ${d.ticker || state.asset} ${label}`);
-    }
-
-    function testWebhookSignal() {
-      applyIncomingTvAlert({ ticker: state.asset + 'USDT.P', interval: '15', close: state.livePrice, time: new Date().toISOString(), signal: 'MC Red Dot + Blood Diamond', side: 'Short', strength: 'STRONG', receivedAt: Date.now(), recent: [{ tf: '15m', signal: 'MC Red Dot + Blood Diamond', side: 'Short', strength: 'STRONG', receivedAt: Date.now() }], diamondsByTf: { '15m': { receivedAt: Date.now() } } });
-    }
-    function startBridgePolling(silent = false) {
-      const url = getWebhookUrl(); localStorage.setItem(TV_STORAGE_KEY, url); localStorage.setItem(TV_AUTO_KEY, '1'); state.isPollingBridge = true;
-      document.getElementById('toggle-polling-btn').textContent = 'Auto-Listen Active';
-      document.getElementById('tv-conn-badge').textContent = 'LISTENING';
-      clearInterval(state.bridgeTimer);
-      state.bridgeTimer = setInterval(async () => { try { const d = await (await fetch(url, { cache: 'no-store' })).json(); applyIncomingTvAlert(d); } catch (e) {} }, 1500);
-      if (!silent) showToast(`Listening at ${url}`);
-    }
-    function stopBridgePolling() { state.isPollingBridge = false; localStorage.setItem(TV_AUTO_KEY, '0'); clearInterval(state.bridgeTimer); document.getElementById('toggle-polling-btn').textContent = 'Turn On Auto-Listen'; document.getElementById('tv-conn-badge').textContent = 'OFFLINE'; }
-    function toggleBridgePolling() { if (state.isPollingBridge) stopBridgePolling(); else startBridgePolling(false); }
-    function copyTradeSetupText() {
-      const p = state.activePlan; if (!p) return;
-      const usdVal = p.size * p.entry;
-      copyTextToClipboard(`FF=Cortex — ${state.asset} (${p.tf}) ${p.direction.toUpperCase()}\nEntry: ${formatPrice(p.entry)}\nStop: ${formatPrice(p.stop)}\nTP1: ${formatPrice(p.tp1)}\nSize: $${Math.round(usdVal).toLocaleString('en-US')}`, 'Trade numbers copied!');
-    }
-
-    function selectAsset(asset) { state.asset = asset; document.querySelectorAll('.asset-btn').forEach(b => { const a = b.dataset.asset === asset; b.className = a ? 'asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]' : 'asset-btn py-2 rounded-xl text-xs font-mono font-bold bg-[#0d1219] text-slate-400 border border-[#1e293b]'; }); loadCoinData(true); }
-    function selectStyle(style) { state.style = style; state.chartTfOverride = null; document.querySelectorAll('.style-btn').forEach(b => { const a = b.dataset.style === style; b.className = a ? 'style-btn py-2 rounded-xl text-xs font-semibold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]' : 'style-btn py-2 rounded-xl text-xs font-semibold bg-[#0d1219] text-slate-400 border border-[#1e293b]'; }); runFullAnalysis(false); }
-    function selectChartTimeframe(tf) { state.chartTfOverride = tf; runFullAnalysis(true); }
-    function updateChartTfButtons() { const activeTf = state.chartTfOverride || (state.activePlan ? state.activePlan.tf : '4h'); document.querySelectorAll('.ctf-btn').forEach(b => { const a = b.dataset.ctf === activeTf; b.className = a ? 'ctf-btn px-2 py-0.5 rounded font-mono text-[11px] font-bold bg-[#06b6d4]/20 text-[#06b6d4] border border-[#06b6d4]' : 'ctf-btn px-2 py-0.5 rounded font-mono text-[11px] bg-[#0d1219] text-slate-400 border border-[#1e293b]'; }); }
-    function setManualEquity(rawVal, notify = true) { const val = (!isNaN(parseFloat(rawVal)) && parseFloat(rawVal) > 0) ? parseFloat(rawVal) : 10000; state.equity = val; localStorage.setItem(EQUITY_STORAGE_KEY, String(val)); document.getElementById('equity-input').value = val; document.getElementById('dca-balance').value = val; runFullAnalysis(false); renderPastResults(); if (dcaState._initialized) dcaRecalc(); if (notify) showToast(`Account set to $${val.toLocaleString('en-US')}`); }
-    function cycleEquity() { state.equityIndex = (state.equityIndex + 1) % EQUITY_STEPS.length; setManualEquity(EQUITY_STEPS[state.equityIndex], true); }
-
-    function drawCipherChart() {
-      const container = document.getElementById('chart-container'), canvas = document.getElementById('cipher-canvas');
-      if (!container || !canvas || !state.activePlan) return;
-      const dpr = window.devicePixelRatio || 1, width = container.clientWidth, height = container.clientHeight;
-      if (!width || !height) return;
-      canvas.width = Math.floor(width * dpr); canvas.height = Math.floor(height * dpr);
-      const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.fillStyle = '#090d12'; ctx.fillRect(0, 0, width, height);
-      const tf = state.chartTfOverride || state.activePlan.tf, allBars = state.candlesByTf[tf] || [];
-      if (allBars.length < 20) return;
-      const count = Math.min(80, allBars.length), bars = allBars.slice(-count), ind = computeIndicators(allBars), offset = allBars.length - count;
-      const padL = 10, padR = 68, padT = 16, padB = 14, plotW = width - padL - padR, priceH = (height - padT - padB) * 0.64, oscTop = padT + priceH + 10, oscH = (height - padT - padB) * 0.32;
-      const plan = state.activePlan;
-      let minP = Infinity, maxP = -Infinity;
-      bars.forEach(b => { if (b.l < minP) minP = b.l; if (b.h > maxP) maxP = b.h; });
-      [plan.entry, plan.stop, plan.tp1].forEach(v => { if (v) { minP = Math.min(minP, v); maxP = Math.max(maxP, v); } });
-      const pad = (maxP - minP) * 0.08 || 1; minP -= pad; maxP += pad;
-      const toY = p => padT + ((maxP - p) / (maxP - minP)) * priceH, step = plotW / count, cw = Math.max(3, step * 0.62);
-      const drawLvl = (val, label, col) => { const y = toY(val); ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(width - padR, y); ctx.stroke(); ctx.fillStyle = col; ctx.fillRect(width - padR + 2, y - 7, padR - 4, 14); ctx.fillStyle = '#090d12'; ctx.font = 'bold 9px JetBrains Mono, monospace'; ctx.fillText(label, width - padR + 6, y + 3); ctx.restore(); };
-      drawLvl(plan.tp1, 'TP1', '#10b981'); drawLvl(plan.entry, 'ENTRY', '#06b6d4'); drawLvl(plan.stop, 'STOP', '#f43f5e');
-      bars.forEach((b, i) => { const x = padL + i * step + step / 2, col = b.c >= b.o ? '#10b981' : '#f43f5e'; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, toY(b.h)); ctx.lineTo(x, toY(b.l)); ctx.stroke(); const y1 = toY(b.o), y2 = toY(b.c); ctx.fillRect(x - cw / 2, Math.min(y1, y2), cw, Math.max(1.5, Math.abs(y2 - y1))); });
-      const midY = oscTop + oscH / 2, wtY = v => midY - (Math.max(-90, Math.min(90, v)) / 90) * (oscH * 0.45);
-      const drawWave = (arr, col) => { ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); for (let i = 0; i < count; i++) { const x = padL + i * step + step / 2, y = wtY(arr[offset + i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke(); };
-      drawWave(ind.wt1, '#38bdf8'); drawWave(ind.wt2, '#818cf8');
-    }
-
-    const dcaState = { marketMode: 'CRYPTO', ddType: 'USD', direction: 'LONG', futuresSymbol: 'MNQ', pointValue: 2, entries: [{ gap: 0, alloc: 5, contracts: 1, pinnedPrice: null }, { gap: 1.5, alloc: 5, contracts: 1, pinnedPrice: null }, { gap: 3.0, alloc: 5, contracts: 2, pinnedPrice: null }, { gap: 4.5, alloc: 5, contracts: 2, pinnedPrice: null }] };
-    function toggleDcaModal(show) { const m = document.getElementById('dca-calc-modal'); m.classList.toggle('hidden', !show); m.classList.toggle('flex', show); if (show) { if (!dcaState._initialized) { dcaSyncFromCortex(false); dcaState._initialized = true; } else dcaRecalc(); } }
-    function dcaSyncFromCortex(notify = true) { document.getElementById('dca-balance').value = state.equity || 10000; const livePx = state.livePrice || ASSET_CONFIG[state.asset].fallbackPrice; document.getElementById('dca-current-price').value = Number(livePx.toFixed(ASSET_CONFIG[state.asset].decimals)); dcaSetDirection(state.activePlan?.direction === 'Short' ? 'SHORT' : 'LONG', false); dcaRecalc(); if (notify) showToast('Synced!'); }
-    function dcaSetMarketMode(mode) { dcaState.marketMode = mode; document.getElementById('dca-crypto-controls').classList.toggle('hidden', mode !== 'CRYPTO'); document.getElementById('dca-futures-controls').classList.toggle('hidden', mode === 'CRYPTO'); dcaRecalc(); }
-    function dcaSetFuturesSymbol(sym, ptVal, fee) { dcaState.futuresSymbol = sym; dcaState.pointValue = ptVal; document.getElementById('dca-fee-input').value = fee; dcaRecalc(); }
-    function dcaSetDdType(t) { dcaState.ddType = t; dcaRecalc(); }
-    function dcaSetDirection(dir, recalc = true) { dcaState.direction = dir; if (recalc) dcaRecalc(); }
-    function dcaOnCurrentPriceChange() { dcaRecalc(); }
-    function dcaApplyUniformInterval() { const step = parseFloat(document.getElementById('dca-base-interval').value) || 0; dcaState.entries.forEach((e, i) => { e.pinnedPrice = null; e.gap = Number((i * step).toFixed(4)); }); dcaRecalc(); }
-    function dcaRecalc() {
-      const balance = Math.max(1, parseFloat(document.getElementById('dca-balance').value) || 10000);
-      const rawDd = Math.max(0, parseFloat(document.getElementById('dca-max-dd').value) || 0);
-      const maxDdUsd = dcaState.ddType === 'PCT' ? balance * (rawDd / 100) : rawDd;
-      const curPrice = Math.max(0.000001, parseFloat(document.getElementById('dca-current-price').value) || 95000);
-      const isLong = dcaState.direction === 'LONG', isCrypto = dcaState.marketMode === 'CRYPTO';
-      const lev = Math.max(1, parseFloat(document.getElementById('dca-leverage').value) || 1), feeVal = Math.max(0, parseFloat(document.getElementById('dca-fee-input').value) || 0);
-      let cumQty = 0, cumNotional = 0, cumFee = 0, finalAvg = curPrice, finalLiq = curPrice, finalBuf = maxDdUsd;
-      const rows = dcaState.entries.map((e, idx) => {
-        const entryPx = e.pinnedPrice !== null ? e.pinnedPrice : (isLong ? curPrice * (1 - e.gap / 100) : curPrice * (1 + e.gap / 100));
-        const stepNotional = isCrypto ? balance * (e.alloc / 100) * lev : e.contracts * entryPx * dcaState.pointValue;
-        const stepQty = isCrypto ? stepNotional / entryPx : e.contracts;
-        const stepFee = isCrypto ? stepNotional * (feeVal / 100) : e.contracts * feeVal;
-        cumQty += stepQty; cumNotional += stepQty * entryPx; cumFee += stepFee;
-        const avgPx = cumQty > 0 ? cumNotional / cumQty : entryPx;
-        const unrl = isCrypto ? (isLong ? (entryPx - avgPx) * cumQty : (avgPx - entryPx) * cumQty) : (isLong ? (entryPx - avgPx) * cumQty * dcaState.pointValue : (avgPx - entryPx) * cumQty * dcaState.pointValue);
-        const buf = maxDdUsd - (Math.max(0, -unrl) + cumFee);
-        const move = cumQty > 0 ? (Math.max(0, maxDdUsd - cumFee) / (isCrypto ? cumQty : cumQty * dcaState.pointValue)) : 0;
-        finalAvg = avgPx; finalLiq = isLong ? Math.max(0, avgPx - move) : avgPx + move; finalBuf = buf;
-        return `<tr class="hover:bg-[#0d1219]/70"><td class="py-2 px-2 font-bold text-white">${idx + 1}차</td><td class="py-2 px-2">$${entryPx.toFixed(2)}</td><td class="py-2 px-2 text-cyan-300">${e.gap.toFixed(2)}%</td><td class="py-2 px-2 text-amber-300">${isCrypto ? e.alloc + '%' : e.contracts + '계약'}</td><td class="py-2 px-2">$${Math.round(stepNotional).toLocaleString()}</td><td class="py-2 px-2 font-bold text-amber-300">$${avgPx.toFixed(2)}</td><td class="py-2 px-2 ${unrl - cumFee >= 0 ? 'text-slate-300' : 'text-rose-400'}">${formatSignedDollar(unrl - cumFee)}</td><td class="py-2 px-2 font-bold ${buf >= 0 ? 'text-emerald-400' : 'text-rose-400'}">$${Math.round(buf).toLocaleString()}</td><td class="py-2 px-2 text-right">${buf > 0 ? '안전' : '초과'}</td></tr>`;
-      });
-      document.getElementById('dca-table-body').innerHTML = rows.join('');
-      document.getElementById('dca-sum-avg').textContent = '$' + finalAvg.toFixed(2);
-      document.getElementById('dca-sum-liq').textContent = '$' + finalLiq.toFixed(2);
-      document.getElementById('dca-sum-size').textContent = '$' + Math.round(cumNotional).toLocaleString();
-      document.getElementById('dca-sum-fee').textContent = `-$${cumFee.toFixed(2)}`;
-      document.getElementById('dca-sum-buffer').textContent = `$${Math.round(finalBuf).toLocaleString()}`;
-    }
-
-    window.addEventListener('resize', drawCipherChart);
-    window.onload = () => {
-      const savedEq = parseFloat(localStorage.getItem(EQUITY_STORAGE_KEY));
-      if (!isNaN(savedEq) && savedEq > 0) { state.equity = savedEq; document.getElementById('equity-input').value = savedEq; }
-      const savedUrl = localStorage.getItem(TV_STORAGE_KEY) || DEFAULT_CLOUD_WEBHOOK;
-      document.getElementById('tv-webhook-url-input').value = savedUrl;
-      loadCoinData(false);
-      if (localStorage.getItem(TV_AUTO_KEY) !== '0') startBridgePolling(true);
-      setInterval(() => { if (state.livePrice > 0 && state.candlesByTf['1m']) runFullAnalysis(false); }, 5000);
-    };
+    pullAll();
+    setInterval(pullAll, 15000);
   </script>
 </body>
 </html>
