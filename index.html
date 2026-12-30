@@ -1461,7 +1461,7 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
 
     function applyIncomingTvAlert(d) {
       if (!d || (!d.signal && !d.side)) return;
-      const dedupKey = `${d.time || ''}_${d.receivedAt || ''}_${d.signal || ''}_${d.ticker || ''}`;
+      const dedupKey = `${d.time || ''}_${d.receivedAt || ''}_${d.signal || ''}_${d.ticker || ''}_${d.interval || ''}`;
       if (dedupKey === state._lastTvKey) return;
       state._lastTvKey = dedupKey;
 
@@ -1475,7 +1475,11 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       }
 
       const side = (d.side && String(d.side).toLowerCase().includes('short')) ? 'Short' : 'Long';
-      const label = d.signal || (side === 'Long' ? 'TV Bullish Webhook' : 'TV Bearish Webhook');
+      const rawTf = d.interval ? String(d.interval).trim() : '';
+      const tfTag = rawTf ? `[${/^\d+$/.test(rawTf) ? rawTf + 'm' : rawTf}] ` : '';
+      const baseSignal = d.signal || (side === 'Long' ? 'TV Bullish Webhook' : 'TV Bearish Webhook');
+      const label = `${tfTag}${baseSignal}`;
+
       const pst = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' PST';
       const statusEl = document.getElementById('tv-last-received-text');
       if (statusEl) {
