@@ -121,8 +121,9 @@
         </button>
 
         <!-- TradingView Setup Modal -->
-        <button onclick="toggleWebhookModal(true)" class="px-3 py-1.5 rounded-xl bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/60 text-xs font-semibold text-cyan-200 transition">
-          Connect TradingView
+        <button onclick="toggleWebhookModal(true)" class="px-3 py-1.5 rounded-xl bg-[#06b6d4]/15 hover:bg-[#06b6d4]/25 border border-[#06b6d4]/60 text-xs font-semibold text-cyan-200 transition flex items-center gap-1.5">
+          <span id="header-tv-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>TradingView Webhook</span>
         </button>
 
         <!-- Sound Chime -->
@@ -656,47 +657,69 @@
     </div>
   </div>
 
-  <!-- SIMPLE TRADINGVIEW CONNECT MODAL -->
+  <!-- TRADINGVIEW CLOUD & LOCAL WEBHOOK CONNECT MODAL -->
   <div id="webhook-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="card max-w-xl w-full max-h-[90vh] overflow-y-auto p-5 flex flex-col gap-4 shadow-2xl">
+    <div class="card max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-4 shadow-2xl border-cyan-500/40">
       <div class="flex items-center justify-between border-b border-[#1e293b] pb-3">
         <div>
-          <h3 class="text-base font-bold text-white">Connect TradingView Market Cipher (Optional)</h3>
-          <p class="text-xs text-slate-400">Tip: You can also just click the Green Dot / Blood Diamond buttons on the main screen without any setup!</p>
+          <div class="flex items-center gap-2">
+            <h3 class="text-base font-bold text-white">TradingView Webhook Live Receiver</h3>
+            <span id="tv-conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">LISTENING</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">TradingView 알람(Market Cipher 그린닷 / 블러드 다이아몬드 등)을 실시간으로 수신해 플랜에 자동 반영합니다.</p>
         </div>
         <button onclick="toggleWebhookModal(false)" class="px-2.5 py-1 rounded-lg bg-[#0d1219] text-slate-400 hover:text-white text-xs font-mono">✕</button>
       </div>
 
-      <div class="subcard p-3.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="text-xs text-slate-300">
-          Local Bridge Listener: <code class="text-[#06b6d4]">http://localhost:8765/latest</code>
+      <!-- Webhook Endpoint Input & Controls -->
+      <div class="subcard p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-semibold text-cyan-300">1. Webhook Endpoint URL (Cloudflare Worker 또는 Local Bridge)</label>
+          <button onclick="resetDefaultCloudUrl()" class="text-[11px] font-mono text-slate-400 hover:text-cyan-300 underline">기본 Cloudflare 주소 복원</button>
         </div>
-        <button id="toggle-polling-btn" onclick="toggleBridgePolling()" class="px-3 py-1.5 rounded-lg bg-[#06b6d4]/20 border border-[#06b6d4] text-xs font-semibold text-[#06b6d4]">
-          Turn On Auto-Listen
-        </button>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="tv-webhook-url-input" type="text" value="https://tv-webhook.korpride.workers.dev/" placeholder="https://tv-webhook.korpride.workers.dev/" class="flex-1 bg-[#0b0f14] border border-[#1e293b] focus:border-[#06b6d4] rounded-lg px-3 py-2 text-xs font-mono text-white placeholder-slate-500 focus:outline-none" />
+          <button id="toggle-polling-btn" onclick="toggleBridgePolling()" class="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500 text-xs font-bold text-emerald-300 shrink-0 transition">
+            Auto-Listen Active
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
+          <span id="tv-last-received-text" class="text-slate-400">수신 대기 중...</span>
+          <button onclick="testWebhookSignal()" class="px-2.5 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-semibold">
+            ⚡ Test Green Dot Signal
+          </button>
+        </div>
       </div>
 
+      <!-- TradingView Alert Message JSON -->
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-300">1. Paste this into your TradingView Alert Message box:</span>
-          <button onclick="copyElementText('tv-json-template', 'TradingView message copied!')" class="px-2.5 py-1 rounded bg-[#06b6d4]/20 text-[#06b6d4] text-xs font-semibold">Copy</button>
+          <span class="text-xs font-semibold text-slate-300">2. TradingView 알람 설정 → <span class="text-cyan-300">Message</span> 칸에 붙여넣기:</span>
+          <button onclick="copyElementText('tv-json-template', 'TradingView JSON 메시지가 복사되었습니다!')" class="px-2.5 py-1 rounded bg-[#06b6d4]/20 text-[#06b6d4] text-xs font-semibold">Copy JSON</button>
         </div>
         <pre id="tv-json-template" class="subcard p-3 text-xs font-mono text-cyan-200 overflow-x-auto">{
   "ticker": "{{ticker}}",
   "interval": "{{interval}}",
   "close": {{close}},
   "time": "{{time}}",
-  "signal": "MC_GREEN_DOT",
+  "signal": "MC Green Dot (TradingView)",
   "side": "Long"
 }</pre>
+        <p class="text-[11px] text-slate-400">
+          * 숏(Blood Diamond) 알람용으로는 <code class="text-rose-300">"signal": "MC Blood Diamond (TradingView)"</code>, <code class="text-rose-300">"side": "Short"</code>로 바꾸시면 됩니다. TradingView <span class="text-slate-200">Notifications</span> 탭에서 <span class="text-cyan-300">Webhook URL</span>에 <code class="text-cyan-300">https://tv-webhook.korpride.workers.dev/</code> 를 체크해 넣어주세요.
+        </p>
       </div>
 
-      <div class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-300">2. Save &amp; run as <code class="text-amber-300">tv_mc_bridge.py</code> on your PC:</span>
-          <button onclick="copyElementText('tv-python-script', 'Python script copied!')" class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 text-xs font-semibold">Copy</button>
-        </div>
-        <pre id="tv-python-script" class="subcard p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-40">from http.server import BaseHTTPRequestHandler, HTTPServer
+      <!-- Optional Local Python Script -->
+      <details class="subcard p-3">
+        <summary class="text-xs font-semibold text-slate-300 cursor-pointer select-none">
+          (선택) PC 로컬 Python 브릿지 스크립트 보기 (<code class="text-amber-300">tv_mc_bridge.py</code>)
+        </summary>
+        <div class="mt-2.5 flex flex-col gap-1.5">
+          <div class="flex justify-end">
+            <button onclick="copyElementText('tv-python-script', 'Python 스크립트가 복사되었습니다!')" class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 text-xs font-semibold">Copy Python</button>
+          </div>
+          <pre id="tv-python-script" class="bg-[#0b0f14] border border-[#1e293b] rounded-lg p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-40">from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 LATEST = {}
 class H(BaseHTTPRequestHandler):
@@ -714,7 +737,8 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json"); self.end_headers()
         self.wfile.write(json.dumps(LATEST).encode())
 HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
-      </div>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -1415,28 +1439,119 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
     }, 1000);
 
     // =========================================================================
-    // TRADINGVIEW BRIDGE POLLING
+    // TRADINGVIEW CLOUD & LOCAL WEBHOOK POLLING
     // =========================================================================
-    function toggleBridgePolling() {
-      state.isPollingBridge = !state.isPollingBridge;
-      const btn = document.getElementById('toggle-polling-btn');
-      if (state.isPollingBridge) {
-        btn.textContent = 'Auto-Listen Active';
-        state.bridgeTimer = setInterval(async () => {
-          try {
-            const res = await fetch('http://localhost:8765/latest');
-            const d = await res.json();
-            if (d && d.signal && d.time !== state._lastTvTime) {
-              state._lastTvTime = d.time;
-              triggerManualMcDot(d.signal, d.side || 'Long');
-            }
-          } catch (e) {}
-        }, 1200);
-        showToast('Listening for TradingView alerts on localhost:8765');
-      } else {
-        btn.textContent = 'Turn On Auto-Listen';
-        clearInterval(state.bridgeTimer);
+    const DEFAULT_CLOUD_WEBHOOK = 'https://tv-webhook.korpride.workers.dev/';
+    const TV_STORAGE_KEY = 'ff_cortex_tv_webhook_url';
+    const TV_AUTO_KEY = 'ff_cortex_tv_webhook_auto';
+
+    function getWebhookUrl() {
+      const input = document.getElementById('tv-webhook-url-input');
+      const val = input ? input.value.trim() : '';
+      return val || localStorage.getItem(TV_STORAGE_KEY) || DEFAULT_CLOUD_WEBHOOK;
+    }
+
+    function resetDefaultCloudUrl() {
+      const input = document.getElementById('tv-webhook-url-input');
+      if (input) input.value = DEFAULT_CLOUD_WEBHOOK;
+      localStorage.setItem(TV_STORAGE_KEY, DEFAULT_CLOUD_WEBHOOK);
+      startBridgePolling(false);
+      showToast('Reset to https://tv-webhook.korpride.workers.dev/');
+    }
+
+    function applyIncomingTvAlert(d) {
+      if (!d || (!d.signal && !d.side)) return;
+      const dedupKey = `${d.time || ''}_${d.receivedAt || ''}_${d.signal || ''}_${d.ticker || ''}`;
+      if (dedupKey === state._lastTvKey) return;
+      state._lastTvKey = dedupKey;
+
+      // Auto-switch coin if ticker matches BTC / ETH / SOL / XRP
+      if (d.ticker) {
+        const upper = String(d.ticker).toUpperCase();
+        const matchedCoin = ['BTC', 'ETH', 'SOL', 'XRP'].find(c => upper.includes(c));
+        if (matchedCoin && matchedCoin !== state.asset) {
+          selectAsset(matchedCoin);
+        }
       }
+
+      const side = (d.side && String(d.side).toLowerCase().includes('short')) ? 'Short' : 'Long';
+      const label = d.signal || (side === 'Long' ? 'TV Bullish Webhook' : 'TV Bearish Webhook');
+      const pst = new Date().toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' PST';
+      const statusEl = document.getElementById('tv-last-received-text');
+      if (statusEl) {
+        statusEl.textContent = `최근 수신: ${d.ticker || state.asset} • ${label} (${pst})`;
+        statusEl.className = 'text-emerald-300 font-semibold';
+      }
+
+      triggerManualMcDot(label, side);
+      showToast(`📡 TradingView Alert: ${d.ticker || state.asset} ${label}`);
+    }
+
+    function testWebhookSignal() {
+      applyIncomingTvAlert({
+        ticker: state.asset + 'USDT.P',
+        interval: state.activePlan ? state.activePlan.tf : '15',
+        close: state.livePrice,
+        time: new Date().toISOString(),
+        signal: 'MC Green Dot (Test)',
+        side: 'Long'
+      });
+    }
+
+    function startBridgePolling(silent = false) {
+      const url = getWebhookUrl();
+      localStorage.setItem(TV_STORAGE_KEY, url);
+      localStorage.setItem(TV_AUTO_KEY, '1');
+      state.isPollingBridge = true;
+
+      const btn = document.getElementById('toggle-polling-btn');
+      const badge = document.getElementById('tv-conn-badge');
+      const hDot = document.getElementById('header-tv-dot');
+      if (btn) {
+        btn.textContent = 'Auto-Listen Active';
+        btn.className = 'px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-500 text-xs font-bold text-emerald-300 shrink-0 transition';
+      }
+      if (badge) {
+        badge.textContent = 'LISTENING';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50';
+      }
+      if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+
+      clearInterval(state.bridgeTimer);
+      state.bridgeTimer = setInterval(async () => {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          const d = await res.json();
+          if (d && (d.signal || d.side)) {
+            applyIncomingTvAlert(d);
+          }
+        } catch (e) {}
+      }, 1500);
+
+      if (!silent) showToast(`Listening for TradingView webhooks at ${url}`);
+    }
+
+    function stopBridgePolling() {
+      state.isPollingBridge = false;
+      localStorage.setItem(TV_AUTO_KEY, '0');
+      clearInterval(state.bridgeTimer);
+      const btn = document.getElementById('toggle-polling-btn');
+      const badge = document.getElementById('tv-conn-badge');
+      const hDot = document.getElementById('header-tv-dot');
+      if (btn) {
+        btn.textContent = 'Turn On Auto-Listen';
+        btn.className = 'px-4 py-2 rounded-lg bg-[#06b6d4]/20 hover:bg-[#06b6d4]/30 border border-[#06b6d4] text-xs font-bold text-[#06b6d4] shrink-0 transition';
+      }
+      if (badge) {
+        badge.textContent = 'OFFLINE';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-400 border border-slate-700';
+      }
+      if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+    }
+
+    function toggleBridgePolling() {
+      if (state.isPollingBridge) stopBridgePolling();
+      else startBridgePolling(false);
     }
 
     function copyTradeSetupText() {
@@ -1885,8 +2000,8 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       const lev = Math.max(1, parseFloat(document.getElementById('dca-leverage').value) || 1);
       const feeVal = Math.max(0, parseFloat(document.getElementById('dca-fee-input').value) || 0);
 
-      let cumQty = 0;       // coins or contracts
-      let cumNotional = 0;  // total USD notional or contract-points sum
+      let cumQty = 0;
+      let cumNotional = 0;
       let cumFee = 0;
       let firstBreachRound = -1;
       let finalAvgPrice = curPrice;
@@ -1950,7 +2065,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         };
       });
 
-      // Early breach banner
       const banner = document.getElementById('dca-breach-banner');
       if (firstBreachRound !== -1) {
         banner.classList.remove('hidden');
@@ -1960,7 +2074,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         banner.classList.add('hidden');
       }
 
-      // Summary metrics
       document.getElementById('dca-sum-avg').textContent = dcaFmtPx(finalAvgPrice);
       document.getElementById('dca-sum-liq').textContent = dcaFmtPx(finalLiqPrice);
       document.getElementById('dca-sum-size').textContent = isCrypto
@@ -1971,7 +2084,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       bufEl.textContent = finalBuffer >= 0 ? `$${Math.round(finalBuffer).toLocaleString()}` : `-$${Math.abs(Math.round(finalBuffer)).toLocaleString()}`;
       bufEl.className = `font-bold mt-0.5 ${finalBuffer >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
-      // Render Table Rows
       const tbody = document.getElementById('dca-table-body');
       tbody.innerHTML = rowsData.map(r => {
         const isPinned = r.e.pinnedPrice !== null;
@@ -2025,7 +2137,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         `;
       }).join('');
 
-      // Render Visual Price & Drawdown Map
       const allPrices = [curPrice, finalAvgPrice, finalLiqPrice, ...rowsData.map(r => r.entryPx)].filter(p => isFinite(p) && p > 0);
       const minMap = Math.min(...allPrices);
       const maxMap = Math.max(...allPrices);
@@ -2033,7 +2144,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       const pctPos = p => 4 + ((p - minMap) / span) * 92;
 
       let markersHtml = '';
-      // Drawdown Limit Marker (Red Dot)
       const liqLeft = pctPos(finalLiqPrice);
       markersHtml += `
         <div style="left:${liqLeft}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20">
@@ -2043,7 +2153,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         </div>
       `;
 
-      // Entry Dots (Blue)
       rowsData.forEach(r => {
         const left = pctPos(r.entryPx);
         markersHtml += `
@@ -2055,7 +2164,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         `;
       });
 
-      // Average Price Dot (Amber)
       const avgLeft = pctPos(finalAvgPrice);
       markersHtml += `
         <div style="left:${avgLeft}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-15">
@@ -2065,7 +2173,6 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
         </div>
       `;
 
-      // Current Price Dot (Emerald)
       const curLeft = pctPos(curPrice);
       markersHtml += `
         <div style="left:${curLeft}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center z-20">
@@ -2093,6 +2200,14 @@ HTTPServer(("0.0.0.0", 8765), H).serve_forever()</pre>
       });
       container.addEventListener('mouseleave', () => { state.hoverIndex = -1; drawCipherChart(); });
       loadCoinData(false);
+
+      // Auto-start TradingView Cloudflare Webhook listener
+      const savedUrl = localStorage.getItem(TV_STORAGE_KEY) || DEFAULT_CLOUD_WEBHOOK;
+      const input = document.getElementById('tv-webhook-url-input');
+      if (input) input.value = savedUrl;
+      if (localStorage.getItem(TV_AUTO_KEY) !== '0') {
+        startBridgePolling(true);
+      }
 
       setInterval(() => {
         if (state.livePrice > 0 && state.candlesByTf['1m']) {
